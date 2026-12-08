@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Example Conf 2027 Call for Papers</title>
+  </head>
+  <body>
+    <h1>Example Conf 2027 Call for Papers</h1>
+    <form id="cfp" action="/submit" method="post">
+      <input type="hidden" name="csrf" value="token" />
+
+      <label for="speaker-name">Your name</label>
+      <input id="speaker-name" name="name" type="text" required />
+
+      <label>
+        Email address
+        <input name="email" type="email" required />
+      </label>
+
+      <input name="company" type="text" aria-label="Company / organization" />
+
+      <span id="job-label">Job title</span>
+      <input name="jobtitle" type="text" aria-labelledby="job-label" />
+
+      <input name="github" type="url" placeholder="GitHub profile URL" />
+
+      <p>Twitter handle</p>
+      <input name="twitter" type="text" />
+
+      <label for="title">Talk title</label>
+      <input id="title" name="title" type="text" maxlength="80" />
+
+      <label for="abstract">Abstract</label>
+      <textarea id="abstract" name="abstract" maxlength="300" aria-describedby="abstract-help"></textarea>
+      <small id="abstract-help">Keep it under 300 characters.</small>
+
+      <label for="bio">Speaker bio (2-3 sentences, third person)</label>
+      <textarea id="bio" name="bio"></textarea>
+
+      <label for="level">Audience level</label>
+      <select id="level" name="level">
+        <option value="">Choose…</option>
+        <option value="beg">Beginner</option>
+        <option value="int">Intermediate</option>
+        <option value="adv">Advanced</option>
+      </select>
+
+      <fieldset>
+        <legend>Have you spoken at a conference before?</legend>
+        <label><input type="radio" name="spoken" value="yes" /> Yes</label>
+        <label><input type="radio" name="spoken" value="no" /> No</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Which formats are you open to?</legend>
+        <label><input type="checkbox" name="format" value="talk" /> Talk</label>
+        <label><input type="checkbox" name="format" value="workshop" /> Workshop</label>
+      </fieldset>
+
+      <label for="travel">Travel notes for the organizers</label>
+      <textarea id="travel" name="travel"></textarea>
+
+      <label for="slides">Slides (PDF)</label>
+      <input id="slides" name="slides" type="file" />
+
+      <label for="old">Legacy field</label>
+      <input id="old" name="old" type="text" disabled />
+
+      <div hidden>
+        <label for="secret">Hidden field</label>
+        <input id="secret" name="secret" type="text" />
+      </div>
+
+      <a href="/terms">Read the terms</a>
+      <button type="button" id="preview">Preview</button>
+      <button type="submit" id="send">Submit proposal</button>
+      <input type="submit" value="Also submit" />
+    </form>
+  </body>
+</html>

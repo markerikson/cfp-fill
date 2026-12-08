@@ -1,0 +1,77 @@
+import { describe, expect, test } from "vitest";
+import { scanDocument } from "../src/scan";
+import { extractLoadData, parseGoogleQuestions } from "../src/scan/googleForms";
+import { REF_ATTR } from "../src/scan/types";
+import { loadPage, readFixture } from "./helpers";
+
+describe("generic scan", () => {
+  test("finds labels from every label source", () => {
+    const scan = scanDocument(loadPage("forms/plain-form.html"));
+    expect(scan.formType).toBe("generic");
+    expect(scan.fields.map((f) => [f.label, f.kind])).toEqual([
+      ["Your name", "text"], // label[for]
+      ["Email address", "email"], // wrapping label
+      ["Company / organization", "text"], // aria-label
+      ["Job title", "text"], // aria-labelledby
+      ["GitHub profile URL", "url"], // placeholder
+      ["Twitter handle", "text"], // preceding text
+      ["Talk title", "text"],
+      ["Abstract", "textarea"],
+      ["Speaker bio (2-3 sentences, third person)", "textarea"],
+      ["Audience level", "select"],
+      ["Have you spoken at a conference before?", "radio"], // legend
+      ["Which formats are you open to?", "checkbox"],
+      ["Travel notes for the organizers", "textarea"],
+      ["Slides (PDF)", "file"],
+    ]);
+  });
+
+  test("skips hidden, disabled, and button-like inputs", () => {
+    const labels = scanDocument(loadPage("forms/plain-form.html")).fields.map((f) => f.label);
+    expect(labels).not.toContain("Hidden field");
+    expect(labels).not.toContain("Legacy field");
+    expect(labels.some((l) => /submit|preview/i.test(l))).toBe(false);
+  });
+
+  test("reads required, maxLength, description, and options", () => {
+    const fields = scanDocument(loadPage("forms/plain-form.html")).fields;
+    const byLabel = (label: string) => fields.find((f) => f.label === label)!;
+    expect(byLabel("Your name").required).toBe(true);
+    expect(byLabel("Abstract")).toMatchObject({ maxLength: 300, description: "Keep it under 300 characters." });
+    expect(byLabel("Have you spoken at a conference before?").options).toEqual(["Yes", "No"]);
+    expect(byLabel("Audience level").options).toContain("Intermediate");
+  });
+
+  test("tags elements with refs, and a rescan replaces them", () => {
+    const doc = loadPage("forms/plain-form.html");
+    scanDocument(doc);
+    scanDocument(doc);
+    expect(doc.querySelectorAll(`[${REF_ATTR}="f1"]`)).toHaveLength(1);
+    expect(doc.querySelectorAll(`[${REF_ATTR}="f11"]`)).toHaveLength(2); // both radios in the group
+  });
+});
+
+describe("Google Forms", () => {
+  test("parses FB_PUBLIC_LOAD_DATA_", () => {
+    const html = readFixture("forms/react-miami-2027.html");
+    const script = /(FB_PUBLIC_LOAD_DATA_[\s\S]*?)<\/script>/.exec(html)![1]!;
+    const questions = parseGoogleQuestions(extractLoadData(script));
+    expect(questions).toHaveLength(17);
+    expect(questions[0]).toMatchObject({ title: "Full Name", typeCode: 0, required: true });
+    const bio = questions.find((q) => q.title.startsWith("Short Bio"))!;
+    expect(bio.typeCode).toBe(1);
+    const local = questions.find((q) => q.title.includes("South Florida"))!;
+    expect(local).toMatchObject({ typeCode: 2, options: ["Yes", "No"] });
+  });
+
+  test("scans the React Miami form", () => {
+    const scan = scanDocument(loadPage("forms/react-miami-2027.html"));
+    expect(scan.formType).toBe("google-forms");
+    expect(scan.title).toBe("React Miami Speaker Application");
+    expect(scan.fields).toHaveLength(18); // 17 questions + the collected email
+    expect(scan.fields[0]).toMatchObject({ label: "Email", kind: "email", required: true });
+    const kinds = scan.fields.map((f) => f.kind);
+    expect(kinds.filter((k) => k === "radio")).toHaveLength(4);
+    expect(kinds.filter((k) => k === "textarea")).toHaveLength(5);
+  });
+});
