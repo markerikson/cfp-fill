@@ -1,8 +1,10 @@
 # CFP Fill
 
-A browser extension that fills conference call-for-papers forms from a JSON file of your speaker profile and talks. It runs in a sidebar in Firefox and Chrome. It works on ordinary HTML forms and on Google Forms.
+A browser extension that fills conference Call-For-Papers forms from a JSON file of your speaker profile and talks. It runs in a sidebar in Firefox and Chrome. It works on ordinary HTML forms and on Google Forms.
 
-CFP Fill never submits a form. It fills fields, highlights what it changed, and leaves the review and the submit button to you. It never clicks buttons or links and never sends Enter key events, and a test enforces that.
+CFP Fill never submits a form, or clicks buttons or links - it's solely focused on filling fields with the same bio and talk details you have to write or paste in every time. It fills fields, highlights what it changed, and leaves the review and the submit button to you. 
+
+(and sorry, it doesn't write the talks or abstracts for you either! 🤣)
 
 ![CFP Fill sidebar next to a Google Form with filled fields outlined](docs/screenshot.png)
 
