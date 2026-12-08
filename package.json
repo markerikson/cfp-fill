@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:examples": "bun test examples",
     "schema": "ts-json-schema-generator --path src/schema.ts --type CfpData --out schema/cfp-data.schema.json",
     "espanso": "bun src/cli/espanso.ts"
   },

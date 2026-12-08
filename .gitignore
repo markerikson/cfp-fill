@@ -4,3 +4,5 @@ node_modules/
 web-ext.config.ts
 *.log
 cfp.yml
+.env
+out/

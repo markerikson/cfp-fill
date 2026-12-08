@@ -40,6 +40,8 @@ pnpm build:firefox    # Firefox: .output/firefox-mv2
 
 The format is defined in [`src/schema.ts`](src/schema.ts), with a generated JSON Schema in [`schema/cfp-data.schema.json`](schema/cfp-data.schema.json) (`pnpm schema` regenerates it). [`fixtures/cfp-data.json`](fixtures/cfp-data.json) is a complete invented example.
 
+You write the JSON yourself or generate it from wherever you keep your speaker material. [`examples/joplin-exporter`](examples/joplin-exporter) is an exporter that builds it from tagged Joplin notes.
+
 In short:
 
 - `profile.contact`: `name`, `email`, `company`, `role`, `location`, `country`, plus any other keys you want.
