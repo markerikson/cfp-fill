@@ -60,6 +60,21 @@ describe("rules", () => {
     expect(closestOption("Elsewhere", ["Yes", "No"])).toBeUndefined();
   });
 
+  test("closestOption maps none to no-restriction options", () => {
+    expect(closestOption("None", ["Vegetarian", "Vegan", "No restrictions"])).toBe("No restrictions");
+    expect(closestOption("none", ["Vegan", "N/A"])).toBe("N/A");
+    expect(closestOption("None", ["Yes", "No"])).toBe("No");
+    expect(closestOption("None", ["Vegetarian", "Vegan"])).toBeUndefined();
+  });
+
+  test("closestOption matches shirt sizes as whole words", () => {
+    expect(closestOption("L", ["Small", "Medium", "Large", "Extra Large"])).toBe("Large");
+    expect(closestOption("XL", ["Small", "Medium", "Large", "Extra Large"])).toBe("Extra Large");
+    expect(closestOption("Large", ["S", "M", "L", "XL"])).toBe("L");
+    expect(closestOption("M", ["Unisex S", "Unisex M", "Unisex L"])).toBe("Unisex M");
+    expect(closestOption("Medium", ["S", "M", "L"])).toBe("M");
+  });
+
   test("yes/no detection", () => {
     expect(isYesNo({ options: ["Yes", "No"] })).toBe(true);
     expect(isYesNo({ options: ["Beginner", "Advanced"] })).toBe(false);
@@ -140,6 +155,55 @@ describe("plan", () => {
     ]);
     const reasons = plan.attention.map((a) => a.reason);
     expect(reasons.filter((r) => r.startsWith("Yes/No"))).toHaveLength(4);
+  });
+
+  test("JSNation: rules by label", () => {
+    const fields = scanFixture("forms/jsnation-2027.html");
+    const plan = buildPlan(fields, ctx);
+    const rule = (label: string) => plan.rows[fields.findIndex((f) => f.label === label)]?.ruleId;
+    expect(rule("Talk/Workshop title")).toBe("talk-title");
+    expect(rule("Your talk/workshop is addressed to")).toBe("level");
+    expect(rule("Country and city where you live")).toBe("location");
+    expect(rule("Company name and work title")).toBe("company-and-role");
+    expect(rule("Previous talks")).toBe("past-talks");
+    expect(rule("My company/employer could be interested in sponsoring the event")).toBeUndefined();
+    expect(rule("Do you have any diet/allergy?")).toBe("diet");
+    expect(rule("What is your t-shirt size?")).toBe("tshirt");
+    const level = plan.rows[fields.findIndex((f) => f.label === "Your talk/workshop is addressed to")];
+    expect(level?.value).toBe("Intermediate developer");
+    const value = (label: string) => plan.rows[fields.findIndex((f) => f.label === label)]?.value;
+    expect(rule("Please let us know what you're submitting?")).toBe("format");
+    expect(value("Please let us know what you're submitting?")).toBe("Talk");
+    expect(rule("Talk type")).toBe("talk-type");
+    expect(value("Talk type")).toBe("Deep dive");
+  });
+
+  test("format rule matches common wordings", () => {
+    const rule = (label: string) => matchRule({ label, kind: "radio" })?.rule.id;
+    expect(rule("Talk or workshop?")).toBe("format");
+    expect(rule("Session format")).toBe("format");
+    expect(rule("Submission type")).toBe("format");
+    expect(rule("Type of talk")).toBe("talk-type");
+    expect(matchRule({ label: "Session format", kind: "textarea" })).toBeUndefined();
+  });
+
+  test("t-shirt size as a dropdown picks the matching option", () => {
+    const field: ScannedField = {
+      ref: "f1",
+      frameId: 0,
+      label: "T-shirt size",
+      kind: "select",
+      options: ["S", "M", "L", "XL"],
+      required: false,
+    };
+    expect(buildPlan([field], ctx).rows[0]).toMatchObject({ ruleId: "tshirt", value: "L" });
+  });
+
+  test("a composite of plain values joins with a comma", () => {
+    const field = { ref: "f1", frameId: 0, label: "Company name and work title", kind: "text", required: false } as const;
+    const row = buildPlan([field], ctx).rows[0]!;
+    const { company, role } = data.profile.contact;
+    expect(row.value).toBe(`${company}, ${role}`);
   });
 
   test("overview field joins outline and takeaways", () => {

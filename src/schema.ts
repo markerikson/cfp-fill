@@ -25,7 +25,7 @@ export interface SourceInfo {
 
 export interface Profile {
   source?: SourceInfo;
-  /** Well-known keys: name, email, company, role, location, country. */
+  /** Well-known keys: name, email, company, role, location, country, diet, tshirt. */
   contact: Record<string, string>;
   /** Name -> URL. The first entry is the default headshot. */
   headshots: Record<string, string>;
@@ -41,7 +41,7 @@ export interface Talk {
   /** Defaults to "active". */
   status?: "active" | "retired";
   title: string;
-  /** Well-known keys: level, video. */
+  /** Well-known keys: level, format (Talk, Workshop, ...), type (Deep dive, Case study, ...), video. */
   meta: Record<string, string>;
   /** Well-known keys: abstract, outline, takeaways, pitch. */
   fields: Record<string, TextField>;

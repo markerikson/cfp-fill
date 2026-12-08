@@ -92,11 +92,13 @@ export function isComposite(address: Address): boolean {
 
 export function resolveAddress(address: Address, ctx: DataContext): ResolvedValue | undefined {
   if (isComposite(address)) {
-    const parts = address
+    const resolved = address
       .split("+")
-      .map((part) => resolveAddress(part, ctx)?.text)
-      .filter((text): text is string => !!text);
-    return parts.length ? { text: parts.join("\n\n") } : undefined;
+      .map((part) => resolveAddress(part, ctx))
+      .filter((part): part is ResolvedValue => !!part?.text);
+    if (!resolved.length) return undefined;
+    const separator = resolved.some((part) => part.field) ? "\n\n" : ", ";
+    return { text: resolved.map((part) => part.text).join(separator) };
   }
   const { base, variant } = parseAddress(address);
   const field = resolveTextField(base, ctx);

@@ -32,9 +32,10 @@ export interface RawField {
 
 export const KEY_VALUE_FIELDS = new Set(["meta", "contact", "headshots", "links"]);
 export const PRIVATE_FIELDS = new Set(["references", "private_notes"]);
-export const KNOWN_CONTACT_KEYS = new Set(["name", "email", "company", "role", "location", "country", "pronouns"]);
+export const KNOWN_CONTACT_KEYS = new Set(["name", "email", "company", "role", "location", "country", "pronouns", "diet", "tshirt"]);
 export const MAX_VARIANT_CHARS = 5000;
 export const DEFAULT_TALK_LEVEL = "Intermediate";
+export const DEFAULT_TALK_FORMAT = "Talk";
 
 const TALK_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RULE_LINE = /^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/;
@@ -343,7 +344,7 @@ export function parseTalkNote(note: SourceNote): { talk?: Talk; issues: Issue[] 
     id: id!,
     status: (status as Talk["status"]) ?? "active",
     title,
-    meta: { level: DEFAULT_TALK_LEVEL, ...restMeta },
+    meta: { level: DEFAULT_TALK_LEVEL, format: DEFAULT_TALK_FORMAT, ...restMeta },
     fields,
   };
   return { talk, issues };

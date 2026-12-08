@@ -44,7 +44,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Well-known keys: name, email, company, role, location, country.",
+          "description": "Well-known keys: name, email, company, role, location, country, diet, tshirt.",
           "type": "object"
         },
         "fields": {
@@ -112,7 +112,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Well-known keys: level, video.",
+          "description": "Well-known keys: level, format (Talk, Workshop, ...), type (Deep dive, Case study, ...), video.",
           "type": "object"
         },
         "source": {

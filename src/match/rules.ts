@@ -7,8 +7,9 @@ import type { FieldKind, FormField } from "../scan/types";
  * - `text`: single-line or multi-line text (bio, abstract, ...)
  * - `link`: a URL that may also go in a multi-line field (list of past talks)
  * - `choice`: select and radio groups, matched to the closest option
+ * - `valueOrChoice`: either a single-line input or a select/radio (t-shirt size)
  */
-export type RuleKinds = "value" | "text" | "link" | "choice";
+export type RuleKinds = "value" | "text" | "link" | "choice" | "valueOrChoice";
 
 export interface Rule {
   id: string;
@@ -22,6 +23,7 @@ const KINDS: Record<RuleKinds, ReadonlySet<FieldKind>> = {
   text: new Set(["text", "textarea", "contenteditable"]),
   link: new Set(["text", "textarea", "url", "contenteditable"]),
   choice: new Set(["select", "radio"]),
+  valueOrChoice: new Set(["text", "textarea", "contenteditable", "select", "radio"]),
 };
 
 /**
@@ -72,8 +74,14 @@ export const RULES: Rule[] = [
     kinds: "link",
   },
   {
+    id: "company-and-role",
+    patterns: [/\bcompany\b.*\b(work title|job title|role|position)\b/i],
+    target: "profile.contact.company+profile.contact.role",
+    kinds: "value",
+  },
+  {
     id: "role",
-    patterns: [/\brole\b/i, /\bjob title\b/i, /\bposition\b/i],
+    patterns: [/\brole\b/i, /\bjob title\b/i, /\bwork title\b/i, /\bposition\b/i],
     target: "profile.contact.role",
     kinds: "value",
   },
@@ -83,12 +91,24 @@ export const RULES: Rule[] = [
     target: "profile.contact.company",
     kinds: "value",
   },
-  { id: "country", patterns: [/\bcountry\b/i], target: "profile.contact.country", kinds: "value" },
   {
     id: "location",
-    patterns: [/\bcity\b/i, /\blocation\b/i, /\bbased in\b/i],
+    patterns: [/\bcity\b/i, /\blocation\b/i, /\bbased in\b/i, /\bwhere you live\b/i],
     target: "profile.contact.location",
     kinds: "value",
+  },
+  { id: "country", patterns: [/\bcountry\b/i], target: "profile.contact.country", kinds: "value" },
+  {
+    id: "diet",
+    patterns: [/\bdiet/i, /\ballerg/i, /\bfood restrictions?\b/i],
+    target: "profile.contact.diet",
+    kinds: "valueOrChoice",
+  },
+  {
+    id: "tshirt",
+    patterns: [/\bt-?shirt\b/i, /\bshirt size\b/i, /\bswag size\b/i],
+    target: "profile.contact.tshirt",
+    kinds: "valueOrChoice",
   },
   { id: "bluesky", patterns: [/\bbluesky\b/i, /\bbsky\b/i], target: "profile.links.bluesky", kinds: "value" },
   {
@@ -113,7 +133,11 @@ export const RULES: Rule[] = [
   },
   {
     id: "talk-title",
-    patterns: [/\btalk title\b/i, /\bsession title\b/i, /\btitle of (your|the) (talk|session)\b/i, /^title\b\W*$/i],
+    patterns: [
+      /\b(talk|session|presentation|workshop)(\s*\/\s*\w+)? title\b/i,
+      /\btitle of (your|the) (talk|session|presentation|workshop)\b/i,
+      /^title\b\W*$/i,
+    ],
     target: "talk.title",
     kinds: "value",
   },
@@ -163,8 +187,27 @@ export const RULES: Rule[] = [
   },
   {
     id: "level",
-    patterns: [/\blevel\b/i, /\bexperience required\b/i],
+    patterns: [/\blevel\b/i, /\bexperience required\b/i, /\baddressed to\b/i, /\btarget audience\b/i],
     target: "talk.meta.level",
+    kinds: "choice",
+  },
+  {
+    id: "format",
+    patterns: [
+      /\bwhat (are )?you(['’]re| are)? submitting\b/i,
+      /\btalk or workshop\b/i,
+      /\bsubmission (type|format)\b/i,
+      /\b(session|talk|presentation) format\b/i,
+      /\btype of (submission|session)\b/i,
+      /^format$/i,
+    ],
+    target: "talk.meta.format",
+    kinds: "choice",
+  },
+  {
+    id: "talk-type",
+    patterns: [/\btalk (type|style|category)\b/i, /\b(type|style|kind) of talk\b/i],
+    target: "talk.meta.type",
     kinds: "choice",
   },
 ];
@@ -177,14 +220,20 @@ export interface RuleMatch {
 
 function firstMatch(text: string, kind: FieldKind, rules: Rule[]): Rule | undefined {
   return rules.find(
-    (rule) => KINDS[rule.kinds].has(kind) && rule.patterns.some((pattern) => pattern.test(text)),
+    (rule) =>
+      KINDS[rule.kinds].has(kind) &&
+      rule.patterns.some((pattern) => pattern.test(text)),
   );
 }
+
+/** Questions about something other than the speaker or the talk. No rule applies to them. */
+const NEVER_MATCH = [/\bsponsor/i];
 
 export function matchRule(
   field: Pick<FormField, "label" | "description" | "kind">,
   rules: Rule[] = RULES,
 ): RuleMatch | undefined {
+  if (NEVER_MATCH.some((pattern) => pattern.test(field.label))) return undefined;
   const byLabel = firstMatch(field.label, field.kind, rules);
   if (byLabel) return { rule: byLabel, on: "label" };
   if (field.description) {
@@ -194,14 +243,30 @@ export function matchRule(
   return undefined;
 }
 
-const LEVEL_WORDS = [
+/**
+ * Words that mean the same answer. Checked in order, so the more specific
+ * groups (`xl` before `l`) come first. Phrases are matched as whole words.
+ */
+const SYNONYM_GROUPS = [
   ["beginner", "introductory", "intro", "basic", "novice", "entry"],
   ["intermediate", "medium", "mid"],
-  ["advanced", "expert", "deep dive", "deep-dive"],
+  ["advanced", "expert", "deep dive"],
+  ["none", "no", "nothing", "n a", "na", "not applicable", "no restrictions"],
+  ["xxxl", "3xl", "3x"],
+  ["xxl", "2xl", "2x"],
+  ["xl", "extra large", "x large"],
+  ["xs", "extra small", "x small"],
+  ["s", "small"],
+  ["m", "medium"],
+  ["l", "large"],
 ];
 
 function normalize(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function hasPhrase(text: string, phrase: string): boolean {
+  return ` ${text} `.includes(` ${phrase} `);
 }
 
 /** Picks the option closest to a value, or undefined if nothing is close. */
@@ -211,16 +276,19 @@ export function closestOption(value: string, options: string[]): string | undefi
   const normalized = options.map(normalize);
   const exact = normalized.indexOf(target);
   if (exact !== -1) return options[exact];
-  const containing = normalized.findIndex((option) => option.includes(target) || target.includes(option));
-  if (containing !== -1 && normalized[containing]) return options[containing];
 
-  const levelGroup = LEVEL_WORDS.findIndex((words) => words.some((word) => target.includes(word)));
-  if (levelGroup !== -1) {
-    const index = normalized.findIndex((option) =>
-      LEVEL_WORDS[levelGroup]!.some((word) => option.includes(word)),
-    );
+  const groups = SYNONYM_GROUPS.filter((words) => words.some((word) => hasPhrase(target, word)));
+  for (const group of groups) {
+    const exactSynonym = normalized.findIndex((option) => group.includes(option));
+    if (exactSynonym !== -1) return options[exactSynonym];
+    const index = normalized.findIndex((option) => group.some((word) => hasPhrase(option, word)));
     if (index !== -1) return options[index];
   }
+
+  const containing = normalized.findIndex(
+    (option) => option !== "" && (hasPhrase(option, target) || hasPhrase(target, option)),
+  );
+  if (containing !== -1) return options[containing];
 
   const words = new Set(target.split(" "));
   let best: { index: number; score: number } | undefined;

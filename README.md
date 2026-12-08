@@ -44,11 +44,11 @@ You write the JSON yourself or generate it from wherever you keep your speaker m
 
 In short:
 
-- `profile.contact`: `name`, `email`, `company`, `role`, `location`, `country`, plus any other keys you want.
+- `profile.contact`: `name`, `email`, `company`, `role`, `location`, `country`, `diet` (dietary needs or allergies), `tshirt` (size, matched to the closest option in a dropdown), plus any other keys you want.
 - `profile.links`: `bluesky`, `twitter`, `github`, `blog`, `linkedin`, `talks` (a page listing your past talks), plus others.
 - `profile.headshots`: named image URLs. The first one is the default.
 - `profile.fields`: text fields such as `bio`, `speaking_history`, `credentials`, `fun_facts`.
-- `talks[]`: each has an `id`, `title`, optional `status: "retired"`, `meta` (`level`, `video`) and text fields such as `abstract`, `outline`, `takeaways`, `pitch`.
+- `talks[]`: each has an `id`, `title`, optional `status: "retired"`, `meta` (`level`, `format` such as Talk or Workshop, `type` such as Deep dive or Case study, `video`) and text fields such as `abstract`, `outline`, `takeaways`, `pitch`.
 
 A text field holds one or more variants:
 

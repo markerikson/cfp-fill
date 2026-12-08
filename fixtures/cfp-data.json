@@ -9,7 +9,9 @@
       "company": "Example Corp",
       "role": "Senior Engineer",
       "location": "Springfield, OH",
-      "country": "United States"
+      "country": "United States",
+      "diet": "Vegetarian",
+      "tshirt": "L"
     },
     "headshots": {
       "square": "https://example.com/headshots/alex-square.jpg",
@@ -77,6 +79,8 @@
       "title": "Why Did That Render? A Field Guide to Debugging UI Updates",
       "meta": {
         "level": "Intermediate",
+        "format": "Talk",
+        "type": "Deep dive",
         "video": "https://example.com/videos/debugging-renders-summary"
       },
       "fields": {

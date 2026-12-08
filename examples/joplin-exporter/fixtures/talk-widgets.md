@@ -3,7 +3,7 @@
 - id: widgets-at-scale
 - status: active
 - level: intermediate
-- formats: talk-20, talk-30
+- format: Workshop
 - video: https://example.com/widgets.mp4
 
 ## Title
