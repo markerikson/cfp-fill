@@ -1,0 +1,125 @@
+<!doctype html>
+<!--
+  Trimmed copy of a cfp.dev proposal page (Angular + PrimeNG + Quill), with
+  styling, scripts, and user data removed. The p-select dropdowns render their
+  options in an overlay appended to <body> only when opened; tests simulate that.
+-->
+<html lang="en">
+  <head>
+    <title>Create Your Proposal – Example Conference 2027</title>
+    <style>
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+      .ql-hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <form class="proposal-form">
+      <div class="form-group-enhanced">
+        <label id="title_label" for="title_field" class="form-label-enhanced">
+          <span>Title</span><cfp-required-marker aria-hidden="true" class="cfp-required-marker">*</cfp-required-marker>
+        </label>
+        <input id="title_field" pinputtext aria-required="true" placeholder="Enter your presentation title..." aria-describedby="title_help title_counter" type="text" />
+        <div class="field-footer">
+          <div id="title_help" class="help-text"></div>
+          <div id="title_counter" aria-live="off" class="char-counter"><span> 0 / 200 chars </span></div>
+        </div>
+      </div>
+
+      <div class="form-group-enhanced">
+        <label id="description_label" for="description_field" class="form-label-enhanced">
+          <span>Description</span><cfp-required-marker aria-hidden="true" class="cfp-required-marker">*</cfp-required-marker>
+        </label>
+        <div class="p-editor">
+          <div class="ql-container">
+            <div id="description_field" class="ql-editor ql-blank" contenteditable="true" aria-labelledby="description_label" aria-required="true" aria-describedby="description_help description_counter"><p><br /></p></div>
+            <div class="ql-tooltip ql-hidden"><input type="text" data-formula="e=mc^2" data-link="https://quilljs.com" data-video="Embed URL" /></div>
+          </div>
+        </div>
+        <div class="field-footer">
+          <div id="description_help" class="help-text">Provide a detailed description of your presentation content, key takeaways, and target audience.</div>
+          <div id="description_counter" class="char-counter"><span> 0 / 1500 chars </span></div>
+        </div>
+      </div>
+
+      <div class="form-group-enhanced">
+        <label id="speakers_label" for="speakers_field" class="sr-only"><span>Speakers</span></label>
+        <p-autocomplete>
+          <ul role="listbox" class="p-autocomplete-input-multiple">
+            <li role="option" class="p-autocomplete-chip-item"><span class="p-chip-label">Alex Example</span><span role="button" class="p-chip-remove-icon" aria-label="Remove Alex Example"></span></li>
+            <li role="option" class="p-autocomplete-input-chip">
+              <input role="combobox" aria-autocomplete="list" class="p-autocomplete-input" type="text" id="speakers_field" autocomplete="off" name="speaker" aria-expanded="false" aria-describedby="speakers_help" aria-required="true" />
+            </li>
+          </ul>
+        </p-autocomplete>
+        <div id="speakers_help" class="help-text">Add all speakers who will be presenting this session.</div>
+      </div>
+
+      <div class="two-column-grid">
+        <div class="form-group-enhanced">
+          <label id="track_label" for="track_field" class="form-label-enhanced"><span>Track</span><cfp-required-marker aria-hidden="true">*</cfp-required-marker></label>
+          <p-select class="p-select">
+            <span role="combobox" class="p-placeholder p-select-label" id="track_field" aria-label="Select a track" aria-labelledby="track_label" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-required="true"><span>Select a track</span></span>
+            <div role="button" aria-label="Show options" aria-haspopup="listbox" class="p-select-dropdown" aria-expanded="false"></div>
+          </p-select>
+        </div>
+        <div class="form-group-enhanced">
+          <label id="sessionType_label" for="sessionType_field" class="form-label-enhanced"><span>Session Type</span><cfp-required-marker aria-hidden="true">*</cfp-required-marker></label>
+          <p-select class="p-select">
+            <span role="combobox" class="p-placeholder p-select-label" id="sessionType_field" aria-label="Select session type" aria-labelledby="sessionType_label" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-required="true"><span>Select session type</span></span>
+            <div role="button" aria-label="Show options" aria-haspopup="listbox" class="p-select-dropdown" aria-expanded="false"></div>
+          </p-select>
+        </div>
+        <div class="form-group-enhanced">
+          <label id="audienceLevel_label" for="audienceLevel_field" class="form-label-enhanced"><span>Audience Level</span><cfp-required-marker aria-hidden="true">*</cfp-required-marker></label>
+          <p-select class="p-select">
+            <span role="combobox" class="p-placeholder p-select-label" id="audienceLevel_field" aria-label="Select audience level" aria-labelledby="audienceLevel_label" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-required="true"><span>Select audience level</span></span>
+            <div role="button" aria-label="Show options" aria-haspopup="listbox" class="p-select-dropdown" aria-expanded="false"></div>
+          </p-select>
+        </div>
+        <div class="form-group-enhanced">
+          <label id="language_label" for="language_field" class="form-label-enhanced"><span>Language</span><cfp-required-marker aria-hidden="true">*</cfp-required-marker></label>
+          <p-select class="p-select">
+            <span role="combobox" class="p-placeholder p-select-label" id="language_field" aria-label="Select language" aria-labelledby="language_label" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-required="true">Select language</span>
+            <div role="button" aria-label="Show options" aria-haspopup="listbox" class="p-select-dropdown" aria-expanded="false"></div>
+          </p-select>
+        </div>
+      </div>
+
+      <div class="form-group-enhanced">
+        <label id="elevatorPitch_label" for="elevatorPitch_field" class="form-label-enhanced"><span>Elevator Pitch</span></label>
+        <div class="ql-container">
+          <div id="elevatorPitch_field" class="ql-editor ql-blank" contenteditable="true" aria-labelledby="elevatorPitch_label" aria-describedby="elevatorPitch_help elevatorPitch_counter"><p><br /></p></div>
+        </div>
+        <div class="field-footer">
+          <div id="elevatorPitch_help" class="help-text">Why should this talk be selected (only visible for reviewers)</div>
+          <div id="elevatorPitch_counter" class="char-counter"><span> 0 / 1000 chars </span></div>
+        </div>
+      </div>
+
+      <div class="form-group-enhanced">
+        <label id="notes_label" for="notes_field" class="form-label-enhanced"><span>Notes</span></label>
+        <div class="ql-container">
+          <div id="notes_field" class="ql-editor ql-blank" contenteditable="true" aria-labelledby="notes_label" aria-describedby="notes_help"><p><br /></p></div>
+        </div>
+        <div id="notes_help" class="help-text">Provide presentation notes or let us know if this can also be another session type.</div>
+      </div>
+
+      <div class="form-group-enhanced">
+        <label for="slideDeckURL_field" class="sr-only"><span>Slide deck URL</span></label>
+        <input type="text" id="slideDeckURL_field" placeholder="https://example.com/slides" aria-describedby="slideDeckURL_help" />
+        <div id="slideDeckURL_help" class="help-text">Share related proposal slides with us (only visible for reviewers).</div>
+      </div>
+
+      <div class="form-group-enhanced">
+        <label for="videoURL_field" class="sr-only"><span>Video URL</span></label>
+        <input type="text" id="videoURL_field" placeholder="https://example.com/video" aria-describedby="videoURL_help" />
+        <div id="videoURL_help" class="help-text">Provide a video link to an existing presentation (only visible for reviewers)</div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="p-button p-button-secondary">Cancel</button>
+        <button type="submit" class="p-button">Submit Proposal</button>
+      </div>
+    </form>
+  </body>
+</html>

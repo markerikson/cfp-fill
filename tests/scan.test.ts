@@ -78,6 +78,59 @@ describe("JSNation (labels not tied to their inputs)", () => {
   });
 });
 
+describe("custom dropdowns and counters (Devoxx-style page)", () => {
+  const scan = () => scanDocument(loadPage("forms/devoxx-2027.html")).fields;
+
+  test("scans role=combobox dropdowns whose options load on open", () => {
+    const track = scan().find((f) => f.label === "Track");
+    expect(track).toMatchObject({ kind: "select", required: true, lazyOptions: true });
+    expect(track?.options).toBeUndefined();
+    expect(track?.currentValue).toBeUndefined();
+  });
+
+  test("labels drop aria-hidden required markers", () => {
+    expect(scan().map((f) => f.label)).toEqual([
+      "Title",
+      "Description",
+      "Speakers",
+      "Track",
+      "Session Type",
+      "Audience Level",
+      "Language",
+      "Elevator Pitch",
+      "Notes",
+      "Slide deck URL",
+      "Video URL",
+    ]);
+  });
+
+  test("reads max length from an 'N / M chars' counter", () => {
+    const fields = scan();
+    const max = (label: string) => fields.find((f) => f.label === label)?.maxLength;
+    expect(max("Title")).toBe(200);
+    expect(max("Description")).toBe(1500);
+    expect(max("Elevator Pitch")).toBe(1000);
+    expect(max("Notes")).toBeUndefined();
+  });
+});
+
+describe("ConfTool-style page", () => {
+  test("strips trailing '*' and reads a word counter below a rich text editor", () => {
+    const fields = scanDocument(loadPage("forms/conftool-2027.html")).fields;
+    expect(fields.map((f) => f.label)).toEqual([
+      "Talk Title",
+      "Abstract",
+      "Talk Type",
+      "Language",
+      "Information for the organizer – for internal use only",
+      "Editions",
+    ]);
+    const abstract = fields[1]!;
+    expect(abstract).toMatchObject({ kind: "contenteditable", description: "0 / 200 words" });
+    expect(abstract.maxLength).toBeUndefined();
+  });
+});
+
 describe("Google Forms", () => {
   test("parses FB_PUBLIC_LOAD_DATA_", () => {
     const html = readFixture("forms/react-miami-2027.html");

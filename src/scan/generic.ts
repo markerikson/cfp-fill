@@ -9,7 +9,8 @@ const SKIPPED_INPUT_TYPES = new Set([
   "password",
   "search",
 ]);
-const CONTROL_SELECTOR = "input, select, textarea, [contenteditable=''], [contenteditable='true']";
+const CONTROL_SELECTOR =
+  "input, select, textarea, [contenteditable=''], [contenteditable='true'], [role=combobox]:not(input):not(textarea)";
 const MAX_LABEL_LENGTH = 300;
 
 export function cleanText(text: string | null | undefined): string {
@@ -18,7 +19,9 @@ export function cleanText(text: string | null | undefined): string {
 
 function textWithoutControls(element: Element): string {
   const clone = element.cloneNode(true) as Element;
-  clone.querySelectorAll("input, select, textarea, script, style").forEach((el) => el.remove());
+  clone
+    .querySelectorAll("input, select, textarea, script, style, [aria-hidden='true']")
+    .forEach((el) => el.remove());
   return cleanText(clone.textContent);
 }
 
@@ -135,7 +138,7 @@ export function labelFor(element: Element, { isGroup = false } = {}): string {
   candidates.push(() => cleanText(element.getAttribute("placeholder")));
   candidates.push(() => precedingText(element));
   for (const candidate of candidates) {
-    const text = candidate();
+    const text = candidate().replace(/\s*\*+$/, "");
     if (text) return text.slice(0, MAX_LABEL_LENGTH);
   }
   return "";
@@ -167,6 +170,7 @@ function kindOf(element: Element): FieldKind | undefined {
     }
   }
   if (element.getAttribute("contenteditable") !== null) return "contenteditable";
+  if (element.getAttribute("role") === "combobox") return "select";
   return undefined;
 }
 
@@ -239,7 +243,8 @@ export function scanGeneric(doc: Document, ctx: ScanContext = makeRefCounter()):
     if (element.parentElement?.closest("[contenteditable='true'], [contenteditable='']")) continue;
     const kind = kindOf(element);
     if (!kind) continue;
-    if ((element as HTMLInputElement).disabled || isHiddenControl(element, kind)) continue;
+    if ((element as HTMLInputElement).disabled || element.getAttribute("aria-disabled") === "true") continue;
+    if (isHiddenControl(element, kind)) continue;
     if (isSiteSearch(element, kind)) continue;
 
     if (kind === "radio" || kind === "checkbox") {
@@ -288,8 +293,9 @@ export function scanGeneric(doc: Document, ctx: ScanContext = makeRefCounter()):
 
     const ref = ctx.nextRef();
     element.setAttribute(REF_ATTR, ref);
-    const describedBy =
-      textOfIds(doc, element.getAttribute("aria-describedby")) || nearbyLabel(element)?.hint || "";
+    const hint = textOfIds(doc, element.getAttribute("aria-describedby")) || nearbyLabel(element)?.hint || "";
+    const counter = COUNTER.test(hint) ? "" : counterNear(element);
+    const describedBy = cleanText(`${hint} ${counter}`);
     const field: FormField = {
       ref,
       label: labelFor(element),
@@ -297,7 +303,9 @@ export function scanGeneric(doc: Document, ctx: ScanContext = makeRefCounter()):
       required: isRequired(element),
     };
     if (describedBy) field.description = describedBy;
-    if (kind === "select") {
+    if (kind === "select" && element.tagName !== "SELECT") {
+      Object.assign(field, comboboxDetails(element));
+    } else if (kind === "select") {
       const select = element as HTMLSelectElement;
       field.options = Array.from(select.options)
         .filter((option) => option.value !== "" || cleanText(option.textContent) !== "")
@@ -312,7 +320,58 @@ export function scanGeneric(doc: Document, ctx: ScanContext = makeRefCounter()):
       if (input.maxLength > 0) field.maxLength = input.maxLength;
       if (kind !== "file" && input.value) field.currentValue = input.value;
     }
+    if (!field.maxLength && kind !== "select") {
+      const counted = counterMax(describedBy);
+      if (counted) field.maxLength = counted;
+    }
     fields.push(field);
   }
   return fields;
+}
+
+const COUNTER = /\b\d+\s*\/\s*(\d+)\s*(chars?|characters|words?)\b/i;
+
+/** "37 / 200 chars": a live character counter shown under the field. */
+export function counterMax(text: string): number | undefined {
+  const match = COUNTER.exec(text);
+  return match && match[2]!.toLowerCase().startsWith("char") ? Number(match[1]) : undefined;
+}
+
+/** A "0 / 200 words" counter elsewhere in the field's own wrapper, such as below a rich text editor. */
+function counterNear(element: Element): string {
+  let node = element.parentElement;
+  for (let depth = 0; node && depth < 4; depth++) {
+    if (node.tagName === "FORM" || node.tagName === "BODY") return "";
+    if (node.querySelectorAll(CONTROL_SELECTOR).length > 1) return "";
+    const match = COUNTER.exec(cleanText(node.textContent));
+    if (match) return match[0];
+    node = node.parentElement;
+  }
+  return "";
+}
+
+/**
+ * A custom dropdown (`role=combobox` on a non-input). Its options usually
+ * exist only while it is open, so they are read now if present and otherwise
+ * picked at fill time.
+ */
+function comboboxDetails(element: Element): Pick<FormField, "options" | "lazyOptions" | "currentValue"> {
+  const doc = element.ownerDocument;
+  const controls = element.getAttribute("aria-controls");
+  const listbox = controls ? doc.getElementById(controls) : null;
+  const options = listbox
+    ? Array.from(listbox.querySelectorAll("[role=option]"))
+        .map((option) => cleanText(option.getAttribute("aria-label")) || cleanText(option.textContent))
+        .filter(Boolean)
+    : [];
+  const text = cleanText(element.textContent);
+  const isPlaceholder =
+    !text ||
+    text === cleanText(element.getAttribute("aria-label")) ||
+    /placeholder/i.test(element.className) ||
+    /^(select|choose|pick)\b/i.test(text);
+  return {
+    ...(options.length ? { options } : { lazyOptions: true }),
+    ...(isPlaceholder ? {} : { currentValue: text }),
+  };
 }

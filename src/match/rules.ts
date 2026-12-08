@@ -81,7 +81,11 @@ export const RULES: Rule[] = [
   },
   {
     id: "role",
-    patterns: [/\brole\b/i, /\bjob title\b/i, /\bwork title\b/i, /\bposition\b/i],
+    patterns: [
+      /\brole\b/i,
+      /\b(job|work|professional) title\b/i,
+      /\bposition\b/i,
+    ],
     target: "profile.contact.role",
     kinds: "value",
   },
@@ -199,6 +203,7 @@ export const RULES: Rule[] = [
       /\bsubmission (type|format)\b/i,
       /\b(session|talk|presentation) format\b/i,
       /\btype of (submission|session)\b/i,
+      /\bsession type\b/i,
       /^format$/i,
     ],
     target: "talk.meta.format",
@@ -210,7 +215,20 @@ export const RULES: Rule[] = [
     target: "talk.meta.type",
     kinds: "choice",
   },
+  {
+    id: "language",
+    patterns: [/\blanguage\b/i],
+    target: "talk.meta.language",
+    kinds: "choice",
+  },
 ];
+
+/** Options that name a session format. A "Talk Type" dropdown offering these asks for the format. */
+const FORMAT_OPTION = /\b(keynote|workshop|session|talk|lightning|lab|quickie|panel|tutorial)\b/i;
+
+function looksLikeFormatChoice(options: string[] | undefined): boolean {
+  return (options ?? []).filter((option) => FORMAT_OPTION.test(option)).length >= 2;
+}
 
 export interface RuleMatch {
   rule: Rule;
@@ -226,12 +244,33 @@ function firstMatch(text: string, kind: FieldKind, rules: Rule[]): Rule | undefi
   );
 }
 
-/** Questions about something other than the speaker or the talk. No rule applies to them. */
-const NEVER_MATCH = [/\bsponsor/i];
+/**
+ * Questions about something other than the speaker or the talk, or open-ended
+ * notes to the organizers. No rule applies to them.
+ */
+const NEVER_MATCH = [
+  /\bsponsor/i,
+  /\bselection committee\b/i,
+  /\bfor (the )?organi[sz]ers?\b/i,
+  /\binternal use\b/i,
+  /\banything else\b/i,
+];
 
 export function matchRule(
-  field: Pick<FormField, "label" | "description" | "kind">,
+  field: Pick<FormField, "label" | "description" | "kind" | "options">,
   rules: Rule[] = RULES,
+): RuleMatch | undefined {
+  const match = matchByText(field, rules);
+  if (match?.rule.id === "talk-type" && looksLikeFormatChoice(field.options)) {
+    const format = rules.find((rule) => rule.id === "format");
+    if (format) return { ...match, rule: format };
+  }
+  return match;
+}
+
+function matchByText(
+  field: Pick<FormField, "label" | "description" | "kind">,
+  rules: Rule[],
 ): RuleMatch | undefined {
   if (NEVER_MATCH.some((pattern) => pattern.test(field.label))) return undefined;
   const byLabel = firstMatch(field.label, field.kind, rules);
@@ -252,6 +291,9 @@ const SYNONYM_GROUPS = [
   ["intermediate", "medium", "mid"],
   ["advanced", "expert", "deep dive"],
   ["none", "no", "nothing", "n a", "na", "not applicable", "no restrictions"],
+  ["talk", "session", "presentation", "conference", "breakout", "regular talk"],
+  ["united states", "united states of america", "usa", "us", "u s", "u s a"],
+  ["united kingdom", "uk", "u k", "great britain"],
   ["xxxl", "3xl", "3x"],
   ["xxl", "2xl", "2x"],
   ["xl", "extra large", "x large"],

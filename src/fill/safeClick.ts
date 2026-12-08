@@ -1,4 +1,4 @@
-const CLICKABLE_ROLES = new Set(["radio", "checkbox", "option", "listbox"]);
+const CLICKABLE_ROLES = new Set(["radio", "checkbox", "option", "listbox", "combobox"]);
 const CLICKABLE_INPUT_TYPES = new Set(["radio", "checkbox"]);
 
 export class UnsafeClickError extends Error {}

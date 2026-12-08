@@ -46,7 +46,10 @@ export function rowKey(row: { frameId: number; ref: string }): string {
   return `${row.frameId}:${row.ref}`;
 }
 
-function valueForChoice(field: FormField, raw: string): { value?: string; flags: string[] } {
+function valueForChoice(field: FormField, raw: string): { value?: string; reason?: string; flags: string[] } {
+  if (field.lazyOptions && !field.options?.length) {
+    return { value: raw, reason: "closest option is picked when the dropdown opens", flags: [] };
+  }
   const option = closestOption(raw, field.options ?? []);
   if (option) return { value: option, flags: [] };
   return { flags: [`No option matches "${raw}"`] };
@@ -209,6 +212,7 @@ export function validatePlan(
       continue;
     }
     if (CHOICE_KINDS.has(field.kind) && field.kind !== "checkbox") {
+      if (field.lazyOptions && !field.options?.length) continue;
       if (!(field.options ?? []).includes(row.value)) errors.push(problem(`"${row.value}" is not an option`));
       continue;
     }

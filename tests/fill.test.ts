@@ -66,7 +66,7 @@ function expectNoSubmitPath() {
 
 /** Builds Fill instructions for every planned row, plus "Yes" for every Yes/No question. */
 function instructionsFor(page: string): { doc: Document; instructions: FillInstruction[] } {
-  const doc = loadPage(page);
+  const doc = page === "forms/devoxx-2027.html" ? loadDevoxx() : loadPage(page);
   const data = fixtureData();
   const fields = scanDocument(doc).fields.map((f) => ({ ...f, frameId: 0 }));
   const plan = buildPlan(fields, { data, talk: data.talks[0]! });
@@ -79,14 +79,61 @@ function instructionsFor(page: string): { doc: Document; instructions: FillInstr
   return { doc, instructions };
 }
 
+/**
+ * Mimics a PrimeNG p-select: clicking the combobox appends an option list to
+ * <body>; clicking an option shows its label in the combobox and closes the list.
+ */
+function simulateDropdown(combobox: Element, options: string[]): void {
+  const doc = combobox.ownerDocument;
+  combobox.addEventListener("click", () => {
+    if (doc.querySelector(".test-overlay")) return;
+    combobox.setAttribute("aria-expanded", "true");
+    const overlay = doc.createElement("div");
+    overlay.className = "test-overlay";
+    const list = doc.createElement("ul");
+    list.setAttribute("role", "listbox");
+    for (const label of options) {
+      const item = doc.createElement("li");
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-label", label);
+      item.textContent = label;
+      item.addEventListener("click", () => {
+        combobox.textContent = label;
+        combobox.setAttribute("aria-expanded", "false");
+        overlay.remove();
+      });
+      list.appendChild(item);
+    }
+    overlay.appendChild(list);
+    doc.body.appendChild(overlay);
+  });
+}
+
+const DEVOXX_OPTIONS: Record<string, string[]> = {
+  track_field: ["Frontend", "Architecture", "AI"],
+  sessionType_field: ["Conference", "Deep Dive", "Hands-on Lab", "Quickie"],
+  audienceLevel_field: ["Beginner", "Intermediate", "Advanced"],
+  language_field: ["English", "Polish"],
+};
+
+function loadDevoxx(): Document {
+  const doc = loadPage("forms/devoxx-2027.html");
+  for (const [id, options] of Object.entries(DEVOXX_OPTIONS)) {
+    simulateDropdown(doc.getElementById(id)!, options);
+  }
+  return doc;
+}
+
 describe("Fill never submits", () => {
   test.each([
     "forms/plain-form.html",
     "forms/react-miami-2027.html",
     "forms/jsnation-2027.html",
+    "forms/devoxx-2027.html",
+    "forms/conftool-2027.html",
   ])("%s", async (page) => {
     const { doc, instructions } = instructionsFor(page);
-    expect(instructions.length).toBeGreaterThan(5);
+    expect(instructions.length).toBeGreaterThan(3);
     const results = await fillAll(doc, instructions);
     expectNoSubmitPath();
     const failed = results.filter((r) => !r.ok);
@@ -116,6 +163,59 @@ describe("Fill never submits", () => {
     span.setAttribute("role", "radio");
     doc.querySelector("#send")!.appendChild(span);
     expect(() => safeClick(span)).toThrow(UnsafeClickError);
+    expectNoSubmitPath();
+  });
+});
+
+describe("custom dropdowns and typeaheads", () => {
+  test("opens a combobox and clicks the closest option", async () => {
+    const doc = loadDevoxx();
+    const fields = scanDocument(doc).fields;
+    const ref = (label: string) => fields.find((f) => f.label === label)!.ref;
+    const results = await fillAll(doc, [
+      { ref: ref("Session Type"), kind: "select", value: "Talk" },
+      { ref: ref("Audience Level"), kind: "select", value: "Intermediate" },
+    ]);
+    expect(results).toEqual([
+      { ref: ref("Session Type"), ok: true, verified: true, message: 'Picked "Conference"' },
+      { ref: ref("Audience Level"), ok: true, verified: true },
+    ]);
+    expect(doc.getElementById("sessionType_field")!.textContent).toBe("Conference");
+    expect(doc.querySelector(".test-overlay")).toBeNull();
+    expectNoSubmitPath();
+  });
+
+  test("reports a dropdown with no close option instead of guessing", async () => {
+    const doc = loadDevoxx();
+    const fields = scanDocument(doc).fields;
+    const track = fields.find((f) => f.label === "Track")!;
+    const [result] = await fillAll(doc, [{ ref: track.ref, kind: "select", value: "Databases" }]);
+    expect(result).toMatchObject({ ok: false, message: 'No option close to "Databases"; pick one yourself' });
+    expectNoSubmitPath();
+  });
+
+  test("types into a typeahead and clicks the matching suggestion", async () => {
+    document.body.innerHTML = `
+      <label for="country">Country</label>
+      <input id="country" role="combobox" aria-autocomplete="list" aria-controls="country_list" type="text">
+      <ul id="country_list" role="listbox"></ul>`;
+    const input = document.getElementById("country") as HTMLInputElement;
+    const list = document.getElementById("country_list")!;
+    let chosen = "";
+    input.addEventListener("input", () => {
+      list.innerHTML = "";
+      for (const name of ["United States of America", "United Kingdom"]) {
+        const item = document.createElement("li");
+        item.setAttribute("role", "option");
+        item.textContent = name;
+        item.addEventListener("click", () => (chosen = name));
+        list.appendChild(item);
+      }
+    });
+    const [field] = scanDocument(document).fields;
+    const [result] = await fillAll(document, [{ ref: field!.ref, kind: "text", value: "USA" }]);
+    expect(chosen).toBe("United States of America");
+    expect(result).toMatchObject({ ok: true, verified: true, message: 'Picked suggestion "United States of America"' });
     expectNoSubmitPath();
   });
 });

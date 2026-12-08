@@ -1,0 +1,85 @@
+<!doctype html>
+<!--
+  Trimmed copy of a ConfTool "Submit your Talk" modal (Angular, Bootstrap,
+  ngx-editor), with styling, scripts, and user data removed.
+-->
+<html lang="en">
+  <head>
+    <title>ConfTool</title>
+  </head>
+  <body>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title">Submit your Talk for Example Week 27</h4>
+        <button type="button" aria-label="Close" class="btn-close"></button>
+      </div>
+      <div class="modal-body">
+        <form novalidate autocomplete="off">
+          <div class="mb-3">
+            <label for="title" class="fw-bold">Talk Title <span class="text-danger">*</span></label>
+            <input type="text" id="title" name="title" required class="form-control" placeholder="Title" />
+            <div class="invalid-feedback">Title is required</div>
+          </div>
+          <div class="mb-3">
+            <label for="abstract" class="fw-bold">Abstract <span class="text-danger">*</span></label>
+            <div class="NgxEditor__Wrapper">
+              <ngx-editor id="abstract" name="abstract">
+                <div class="NgxEditor">
+                  <div contenteditable="true" class="ProseMirror NgxEditor__Content"><p data-placeholder="Enter your abstract (max 200 words)..."><br /></p></div>
+                </div>
+              </ngx-editor>
+            </div>
+            <div class="invalid-feedback d-block"><div>Abstract is required</div></div>
+            <div class="mt-1"><small class="text-muted"> 0 / 200 words </small></div>
+          </div>
+          <div class="row">
+            <div class="col-md-4">
+              <div class="mb-3">
+                <label for="talktype" class="fw-bold">Talk Type <span class="text-danger">*</span></label>
+                <select id="talktype" name="talktype" class="form-control" required>
+                  <option value="">Please select</option>
+                  <option value="1: Object"> Keynote </option>
+                  <option value="2: Object"> Workshop </option>
+                  <option value="3: Object"> Session </option>
+                </select>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="mb-3">
+                <label for="language" class="fw-bold">Language <span class="text-danger">*</span></label>
+                <select id="language" name="language" required class="form-control">
+                  <option value="">Please select</option>
+                  <option value="en">english</option>
+                  <option value="de">german</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="fw-bold">Speaker <span class="text-danger">*</span></label>
+            <div class="alert alert-info mb-2">This talk has no speakers assigned yet</div>
+            <button type="button" class="btn btn-primary">Add Speaker</button>
+          </div>
+          <div class="mb-3">
+            <label for="organizerInfo" class="fw-bold">Information for the organizer – for internal use only</label>
+            <textarea id="organizerInfo" name="organizerInfo" rows="3" class="form-control" placeholder="Information for the organizer – for internal use only (max 500 words)"></textarea>
+            <div class="mt-1"><small class="text-muted"> 0 / 500 words </small></div>
+          </div>
+          <div class="mb-3">
+            <label for="editions" class="fw-bold">Editions <span class="text-danger">*</span></label>
+            <select id="editions" name="editions" multiple size="4" class="form-control" required>
+              <option value="0: Object">Example Conference London 27</option>
+              <option value="1: Object">Example Web London 27</option>
+              <option value="2: Object" disabled>Example Week London 27 — Required by event</option>
+            </select>
+            <small class="form-text text-muted">Hold Ctrl/Cmd to select multiple</small>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary">Cancel</button>
+        <button type="button" class="btn btn-primary">Add Talk</button>
+      </div>
+    </div>
+  </body>
+</html>

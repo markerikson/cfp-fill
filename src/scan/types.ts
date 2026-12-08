@@ -17,6 +17,8 @@ export interface FormField {
   description?: string;
   kind: FieldKind;
   options?: string[];
+  /** A custom dropdown that renders its options only when opened. Fill picks the closest option then. */
+  lazyOptions?: boolean;
   required: boolean;
   maxLength?: number;
   currentValue?: string;

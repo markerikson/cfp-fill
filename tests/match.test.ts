@@ -18,6 +18,7 @@ describe("rules", () => {
     ["Company (Fill in 'N/A' if necessary)", "profile.contact.company"],
     ["Role at Company (Fill in 'N/A' if necessary)", "profile.contact.role"],
     ["Job title", "profile.contact.role"],
+    ["Professional Title", "profile.contact.role"],
     ["LinkedIn/Twitter/Personal Website", "profile.links.blog"],
     ["Bluesky handle", "profile.links.bluesky"],
     ["GitHub", "profile.links.github"],
@@ -47,6 +48,18 @@ describe("rules", () => {
   test("value rules do not match choice questions", () => {
     expect(target("Are you based in the United States?", "radio")).toBeUndefined();
     expect(target("Audience level", "select")).toBe("talk.meta.level");
+  });
+
+  test("notes to the organizers match no rule, even with a talk-like description", () => {
+    expect(
+      target(
+        "Details for the selection committee",
+        "text",
+        "What are the main takeaways you envision for attendees and viewers?",
+      ),
+    ).toBeUndefined();
+    expect(target("Information for the organizer – for internal use only", "textarea")).toBeUndefined();
+    expect(target("Anything else you'd like us to know?", "textarea")).toBeUndefined();
   });
 
   test("falls back to label plus description", () => {
@@ -234,6 +247,42 @@ describe("plan", () => {
     const plan = buildPlan(fields, ctx);
     const level = plan.rows[fields.findIndex((f) => f.label === "Audience level")]!;
     expect(level.value).toBe("Intermediate");
+  });
+
+  test("Devoxx-style dropdowns: values pass through to be picked at fill time", () => {
+    const fields = scanFixture("forms/devoxx-2027.html");
+    const plan = buildPlan(fields, ctx);
+    const row = (label: string) => plan.rows[fields.findIndex((f) => f.label === label)]!;
+    expect(row("Session Type")).toMatchObject({ ruleId: "format", value: "Talk" });
+    expect(row("Audience Level")).toMatchObject({ ruleId: "level", value: "Intermediate" });
+    expect(row("Language")).toMatchObject({ ruleId: "language", value: "English" });
+    expect(row("Track").value).toBeUndefined();
+    expect(row("Title")).toMatchObject({ ruleId: "talk-title" });
+    expect(row("Elevator Pitch")).toMatchObject({ ruleId: "pitch" });
+    expect(validatePlan(plan.rows, fields).errors).toEqual([]);
+  });
+
+  test("ConfTool: a 'Talk Type' offering formats fills the format", () => {
+    const fields = scanFixture("forms/conftool-2027.html");
+    const plan = buildPlan(fields, ctx);
+    const row = (label: string) => plan.rows[fields.findIndex((f) => f.label === label)]!;
+    expect(row("Talk Type")).toMatchObject({ ruleId: "format", value: "Session" });
+    expect(row("Language")).toMatchObject({ ruleId: "language", value: "english" });
+    expect(row("Information for the organizer – for internal use only").value).toBeUndefined();
+  });
+
+  test("a 'Talk type' offering styles stays on talk.meta.type", () => {
+    const options = ["Case study", "Deep dive", "Inspirational"];
+    expect(matchRule({ label: "Talk type", kind: "select", options })?.rule.id).toBe("talk-type");
+    expect(
+      matchRule({ label: "Talk type", kind: "select", options: ["Keynote", "Workshop", "Session"] })?.rule.id,
+    ).toBe("format");
+  });
+
+  test("country names match common abbreviations", () => {
+    expect(closestOption("USA", ["Canada", "United States of America"])).toBe("United States of America");
+    expect(closestOption("United States", ["UK", "US"])).toBe("US");
+    expect(closestOption("Talk", ["Keynote", "Workshop", "Session"])).toBe("Session");
   });
 
   test("validatePlan blocks bad rows", () => {

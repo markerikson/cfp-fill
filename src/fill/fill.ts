@@ -1,3 +1,4 @@
+import { closestOption } from "../match/rules";
 import { cleanText, labelFor } from "../scan/generic";
 import { REF_ATTR, type FieldKind } from "../scan/types";
 import { safeClick } from "./safeClick";
@@ -123,6 +124,81 @@ async function fillListbox(listbox: Element, value: string): Promise<boolean> {
   return selected ? ariaOptionValue(selected) === value : true;
 }
 
+function wait(doc: Document, ms: number): Promise<void> {
+  const view = doc.defaultView;
+  return new Promise((resolve) => (view ? view.setTimeout(resolve, ms) : resolve()));
+}
+
+const POLL_MS = 50;
+const POLL_TRIES = 30;
+
+/** The open listbox for a combobox: its aria-controls target, else the last visible listbox on the page. */
+function openOptions(combobox: Element): Element[] {
+  const doc = combobox.ownerDocument;
+  const controls = combobox.getAttribute("aria-controls");
+  const controlled = controls ? doc.getElementById(controls) : null;
+  const listboxes = controlled
+    ? [controlled]
+    : Array.from(doc.querySelectorAll("[role=listbox]")).filter(
+        (listbox) => !listbox.contains(combobox) && !listbox.closest("[aria-hidden='true']"),
+      );
+  const listbox = listboxes[listboxes.length - 1];
+  return listbox ? Array.from(listbox.querySelectorAll("[role=option]")) : [];
+}
+
+async function waitForOptions(combobox: Element): Promise<Element[]> {
+  const doc = combobox.ownerDocument;
+  for (let tries = 0; tries < POLL_TRIES; tries++) {
+    const options = openOptions(combobox);
+    if (options.length) return options;
+    await wait(doc, POLL_MS);
+  }
+  return [];
+}
+
+function optionText(option: Element): string {
+  return cleanText(option.getAttribute("aria-label")) || cleanText(option.textContent);
+}
+
+/** Clicks the option closest to `value` among the open options. Returns the picked label. */
+function pickClosest(options: Element[], value: string): string | undefined {
+  const labels = options.map(optionText);
+  const picked = closestOption(value, labels);
+  if (picked === undefined) return undefined;
+  safeClick(options[labels.indexOf(picked)]!);
+  return picked;
+}
+
+/** A custom dropdown: open it, wait for its options, click the closest one. */
+async function fillCombobox(combobox: Element, value: string): Promise<{ verified: boolean; message?: string }> {
+  const doc = combobox.ownerDocument;
+  if (combobox.getAttribute("aria-expanded") !== "true") safeClick(combobox);
+  const options = await waitForOptions(combobox);
+  if (!options.length) throw new Error("The dropdown showed no options; pick one yourself");
+  const picked = pickClosest(options, value);
+  if (picked === undefined) {
+    throw new Error(`No option close to "${value}"; pick one yourself`);
+  }
+  await wait(doc, POLL_MS);
+  const verified = cleanText(combobox.textContent).includes(picked);
+  return { verified, ...(picked !== value ? { message: `Picked "${picked}"` } : {}) };
+}
+
+/** A text input with a suggestion list: type the value, then click the closest suggestion. */
+async function fillTypeahead(input: HTMLInputElement, value: string): Promise<{ verified: boolean; message: string }> {
+  setNativeValue(input, value);
+  const options = await waitForOptions(input);
+  const picked = options.length ? pickClosest(options, value) : undefined;
+  if (picked === undefined) {
+    return { verified: false, message: "Typed the value; pick a suggestion yourself" };
+  }
+  return { verified: true, message: `Picked suggestion "${picked}"` };
+}
+
+function isTypeahead(element: Element): element is HTMLInputElement {
+  return element.tagName === "INPUT" && element.getAttribute("role") === "combobox";
+}
+
 function fillContentEditable(element: HTMLElement, value: string): boolean {
   const doc = element.ownerDocument;
   element.focus();
@@ -188,7 +264,11 @@ export async function fillOne(doc: Document, instruction: FillInstruction): Prom
       case "textarea":
       case "email":
       case "url":
-        verified = fillText(element, value);
+        if (isTypeahead(element)) {
+          ({ verified, message } = await fillTypeahead(element, value));
+        } else {
+          verified = fillText(element, value);
+        }
         break;
       case "date":
         if (element.tagName === "INPUT" && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -197,10 +277,9 @@ export async function fillOne(doc: Document, instruction: FillInstruction): Prom
         verified = fillText(element, value);
         break;
       case "select":
-        verified =
-          element.tagName === "SELECT"
-            ? fillSelect(element as HTMLSelectElement, value)
-            : await fillListbox(element, value);
+        if (element.tagName === "SELECT") verified = fillSelect(element as HTMLSelectElement, value);
+        else if (element.getAttribute("role") === "combobox") ({ verified, message } = await fillCombobox(element, value));
+        else verified = await fillListbox(element, value);
         break;
       case "radio":
       case "checkbox": {
