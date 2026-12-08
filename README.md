@@ -4,6 +4,8 @@ A browser extension that fills conference call-for-papers forms from a JSON file
 
 CFP Fill never submits a form. It fills fields, highlights what it changed, and leaves the review and the submit button to you. It never clicks buttons or links and never sends Enter key events, and a test enforces that.
 
+![CFP Fill sidebar next to a Google Form with filled fields outlined](docs/screenshot.png)
+
 ## What it does
 
 1. Load your data: a `CfpData` JSON file with your contact details, links, headshots, bios and talks. Each text field can have several variants: a long and a short abstract, a third-person and a first-person bio.
