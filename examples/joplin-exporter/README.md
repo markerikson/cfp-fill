@@ -42,7 +42,7 @@ I build widgets.
 
 A talk note needs:
 
-- `## Meta` with an `id` in kebab-case. `status: retired` hides the talk by default. `level` defaults to `Intermediate` and `format` defaults to `Talk`.
+- `## Meta` with an `id` in kebab-case. `status: retired` hides the talk by default. `level` defaults to `Intermediate`, `format` to `Talk` and `language` to `English`.
 - `## Title`
 - `## Abstract`
 

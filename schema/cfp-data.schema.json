@@ -112,7 +112,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Well-known keys: level, format (Talk, Workshop, ...), type (Deep dive, Case study, ...), video.",
+          "description": "Well-known keys: level, format (Talk, Workshop, ...), type (Deep dive, Case study, ...), language, video.",
           "type": "object"
         },
         "source": {

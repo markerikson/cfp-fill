@@ -36,6 +36,7 @@ export const KNOWN_CONTACT_KEYS = new Set(["name", "email", "company", "role", "
 export const MAX_VARIANT_CHARS = 5000;
 export const DEFAULT_TALK_LEVEL = "Intermediate";
 export const DEFAULT_TALK_FORMAT = "Talk";
+export const DEFAULT_TALK_LANGUAGE = "English";
 
 const TALK_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RULE_LINE = /^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/;
@@ -344,7 +345,7 @@ export function parseTalkNote(note: SourceNote): { talk?: Talk; issues: Issue[] 
     id: id!,
     status: (status as Talk["status"]) ?? "active",
     title,
-    meta: { level: DEFAULT_TALK_LEVEL, format: DEFAULT_TALK_FORMAT, ...restMeta },
+    meta: { level: DEFAULT_TALK_LEVEL, format: DEFAULT_TALK_FORMAT, language: DEFAULT_TALK_LANGUAGE, ...restMeta },
     fields,
   };
   return { talk, issues };

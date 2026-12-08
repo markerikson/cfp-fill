@@ -80,6 +80,7 @@
       "meta": {
         "level": "Intermediate",
         "format": "Talk",
+        "language": "English",
         "type": "Deep dive",
         "video": "https://example.com/videos/debugging-renders-summary"
       },

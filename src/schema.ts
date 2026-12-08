@@ -41,7 +41,7 @@ export interface Talk {
   /** Defaults to "active". */
   status?: "active" | "retired";
   title: string;
-  /** Well-known keys: level, format (Talk, Workshop, ...), type (Deep dive, Case study, ...), video. */
+  /** Well-known keys: level, format (Talk, Workshop, ...), type (Deep dive, Case study, ...), language, video. */
   meta: Record<string, string>;
   /** Well-known keys: abstract, outline, takeaways, pitch. */
   fields: Record<string, TextField>;

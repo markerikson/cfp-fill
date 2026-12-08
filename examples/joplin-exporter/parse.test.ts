@@ -126,6 +126,7 @@ describe("parseTalkNote", () => {
     expect(talk.meta).toEqual({
       level: "intermediate",
       format: "Workshop",
+      language: "English",
       video: "https://example.com/widgets.mp4",
     });
     expect(talk.source).toEqual({
@@ -158,7 +159,7 @@ describe("parseTalkNote", () => {
     const { talk, issues } = parseTalkNote(await fixture("talk-retired"));
     expect(issues).toEqual([]);
     expect(talk?.status).toBe("retired");
-    expect(talk?.meta).toEqual({ level: "Intermediate", format: "Talk" });
+    expect(talk?.meta).toEqual({ level: "Intermediate", format: "Talk", language: "English" });
     expect(talk?.fields.abstract.variants[0].name).toBe("default");
   });
 
