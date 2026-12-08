@@ -75,9 +75,43 @@ function precedingText(element: Element): string {
   return "";
 }
 
+export interface NearbyLabel {
+  label: string;
+  /** Text between the label and the control, such as a `<small>` hint. */
+  hint: string;
+}
+
+/**
+ * A `<label>` placed before the control in the same container but not tied to it,
+ * as in `<label for="name">` above `<input name="name">` with no id.
+ */
+export function nearbyLabel(element: Element): NearbyLabel | undefined {
+  const doc = element.ownerDocument;
+  let node: Element | null = element;
+  for (let depth = 0; node && depth < 4; depth++) {
+    const between: string[] = [];
+    for (let sib = node.previousElementSibling; sib; sib = sib.previousElementSibling) {
+      if (sib.tagName === "LABEL") {
+        const target = (sib as HTMLLabelElement).htmlFor;
+        const owner = target ? doc.getElementById(target) : null;
+        if (controlsIn(sib) > 0 || (owner && owner !== element)) break;
+        const label = textWithoutControls(sib);
+        if (!label) break;
+        return { label, hint: cleanText(between.reverse().join(" ")) };
+      }
+      if (controlsIn(sib) > 0 || sib.matches(CONTROL_SELECTOR)) break;
+      between.push(cleanText(sib.textContent));
+    }
+    node = node.parentElement;
+    if (!node || node.tagName === "FORM" || node.tagName === "BODY") break;
+  }
+  return undefined;
+}
+
 /**
  * Label sources in order: label[for], wrapping label, aria-labelledby,
- * aria-label, fieldset legend, placeholder, nearest preceding text.
+ * aria-label, fieldset legend, nearby unassociated label, placeholder,
+ * nearest preceding text.
  */
 export function labelFor(element: Element, { isGroup = false } = {}): string {
   const doc = element.ownerDocument;
@@ -97,6 +131,7 @@ export function labelFor(element: Element, { isGroup = false } = {}): string {
     if (!isGroup && controlsIn(fieldset) > 1) return "";
     return cleanText(fieldset.querySelector("legend")?.textContent);
   });
+  candidates.push(() => nearbyLabel(element)?.label ?? "");
   candidates.push(() => cleanText(element.getAttribute("placeholder")));
   candidates.push(() => precedingText(element));
   for (const candidate of candidates) {
@@ -152,36 +187,88 @@ export function clearRefs(doc: Document): void {
   doc.querySelectorAll(`[${REF_ATTR}]`).forEach((el) => el.removeAttribute(REF_ATTR));
 }
 
+/** Radios without a name: the nearest ancestor holding more than one of them. */
+function unnamedRadioContainer(input: HTMLInputElement): Element | undefined {
+  let node = input.parentElement;
+  for (let depth = 0; node && depth < 4; depth++) {
+    if (node.tagName === "FORM" || node.tagName === "BODY") return undefined;
+    if (node.querySelectorAll("input[type=radio]:not([name]), input[type=radio][name='']").length > 1) {
+      return node;
+    }
+    node = node.parentElement;
+  }
+  return undefined;
+}
+
+/** Custom-styled radios and checkboxes hide the input and show its label instead. */
+function isHiddenControl(element: Element, kind: FieldKind): boolean {
+  if (!isHidden(element)) return false;
+  if (kind !== "radio" && kind !== "checkbox") return true;
+  const label = element.closest("label") ?? labelForId(element.ownerDocument, element.id);
+  return !label || isHidden(label);
+}
+
+/** Required via the attribute, aria-required, or a `required` class on the field wrapper. */
+function isRequired(element: Element): boolean {
+  if ((element as HTMLInputElement).required || element.getAttribute("aria-required") === "true") {
+    return true;
+  }
+  let node = element.parentElement;
+  for (let depth = 0; node && depth < 4; depth++) {
+    if (node.tagName === "FORM" || node.tagName === "BODY") return false;
+    if (node.classList.contains("required")) return true;
+    node = node.parentElement;
+  }
+  return false;
+}
+
+function isSiteSearch(element: Element, kind: FieldKind): boolean {
+  if (kind !== "text") return false;
+  if (element.closest("[role=search]")) return true;
+  const placeholder = element.getAttribute("placeholder") ?? "";
+  return /^search\b/i.test(placeholder) && labelFor(element) === cleanText(placeholder);
+}
+
 export function scanGeneric(doc: Document, ctx: ScanContext = makeRefCounter()): FormField[] {
   const fields: FormField[] = [];
   const seenGroups = new Set<string>();
+  const grouped = new Set<Element>();
   const elements = Array.from(doc.querySelectorAll(CONTROL_SELECTOR));
 
   for (const element of elements) {
     if (element.parentElement?.closest("[contenteditable='true'], [contenteditable='']")) continue;
     const kind = kindOf(element);
     if (!kind) continue;
-    if ((element as HTMLInputElement).disabled || isHidden(element)) continue;
+    if ((element as HTMLInputElement).disabled || isHiddenControl(element, kind)) continue;
+    if (isSiteSearch(element, kind)) continue;
 
     if (kind === "radio" || kind === "checkbox") {
+      if (grouped.has(element)) continue;
       const input = element as HTMLInputElement;
       const name = input.name;
       const scope = input.form ?? doc;
+      const unnamedContainer = !name && kind === "radio" ? unnamedRadioContainer(input) : undefined;
       const group = name
         ? Array.from(scope.querySelectorAll<HTMLInputElement>(`input[type=${kind}]`)).filter(
             (other) => other.name === name && !other.disabled,
           )
-        : [input];
+        : unnamedContainer
+          ? Array.from(unnamedContainer.querySelectorAll<HTMLInputElement>("input[type=radio]")).filter(
+              (other) => !other.name && !other.disabled,
+            )
+          : [input];
       if (name) {
         const groupKey = `${kind}:${name}`;
         if (seenGroups.has(groupKey)) continue;
         seenGroups.add(groupKey);
       }
+      group.forEach((member) => grouped.add(member));
 
       const ref = ctx.nextRef();
       group.forEach((member) => member.setAttribute(REF_ATTR, ref));
       const single = group.length === 1 && kind === "checkbox";
-      const container = input.closest("fieldset, [role=radiogroup], [role=group]");
+      const container =
+        input.closest("fieldset, [role=radiogroup], [role=group]") ?? unnamedContainer ?? null;
       const label = single
         ? optionLabel(input)
         : (container ? labelFor(container, { isGroup: true }) : "") ||
@@ -193,7 +280,7 @@ export function scanGeneric(doc: Document, ctx: ScanContext = makeRefCounter()):
         label,
         kind,
         options: group.map(optionLabel),
-        required: group.some((member) => member.required),
+        required: group.some(isRequired),
         ...(checked.length ? { currentValue: checked.join(", ") } : {}),
       });
       continue;
@@ -201,13 +288,13 @@ export function scanGeneric(doc: Document, ctx: ScanContext = makeRefCounter()):
 
     const ref = ctx.nextRef();
     element.setAttribute(REF_ATTR, ref);
-    const describedBy = textOfIds(doc, element.getAttribute("aria-describedby"));
+    const describedBy =
+      textOfIds(doc, element.getAttribute("aria-describedby")) || nearbyLabel(element)?.hint || "";
     const field: FormField = {
       ref,
       label: labelFor(element),
       kind,
-      required:
-        (element as HTMLInputElement).required || element.getAttribute("aria-required") === "true",
+      required: isRequired(element),
     };
     if (describedBy) field.description = describedBy;
     if (kind === "select") {

@@ -51,6 +51,33 @@ describe("generic scan", () => {
   });
 });
 
+describe("JSNation (labels not tied to their inputs)", () => {
+  const scan = () => scanDocument(loadPage("forms/jsnation-2027.html"));
+
+  test("uses the label before the input, and the hint after it as the description", () => {
+    const name = scan().fields.find((f) => f.label === "Full name");
+    expect(name).toMatchObject({ kind: "text", required: true });
+    expect(name?.description).toMatch(/^Please submit only your own talk/);
+  });
+
+  test("groups unnamed, CSS-hidden radios under the question", () => {
+    const radio = scan().fields.find((f) => f.kind === "radio");
+    expect(radio).toMatchObject({
+      label: "Please let us know what you're submitting?",
+      options: ["Talk", "Workshop"],
+      required: true,
+    });
+  });
+
+  test("skips the site search box and reads the required class", () => {
+    const fields = scan().fields;
+    expect(fields.some((f) => /search/i.test(f.label))).toBe(false);
+    expect(fields.find((f) => f.label === "Previous talks")?.required).toBe(false);
+    expect(fields).toHaveLength(24);
+    expect(fields.find((f) => f.kind === "file")?.label).toBe("A picture of you");
+  });
+});
+
 describe("Google Forms", () => {
   test("parses FB_PUBLIC_LOAD_DATA_", () => {
     const html = readFixture("forms/react-miami-2027.html");

@@ -80,7 +80,11 @@ function instructionsFor(page: string): { doc: Document; instructions: FillInstr
 }
 
 describe("Fill never submits", () => {
-  test.each(["forms/plain-form.html", "forms/react-miami-2027.html"])("%s", async (page) => {
+  test.each([
+    "forms/plain-form.html",
+    "forms/react-miami-2027.html",
+    "forms/jsnation-2027.html",
+  ])("%s", async (page) => {
     const { doc, instructions } = instructionsFor(page);
     expect(instructions.length).toBeGreaterThan(5);
     const results = await fillAll(doc, instructions);
