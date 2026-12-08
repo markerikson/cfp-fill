@@ -17,6 +17,11 @@ export function cleanText(text: string | null | undefined): string {
   return (text ?? "").replace(/\s+/g, " ").trim();
 }
 
+/** Drops required-field asterisks and "(optional)" markers from the end of a label. */
+export function tidyLabel(text: string): string {
+  return text.replace(/(\s*(\*+|[[(]\s*optional\s*[\])]))+$/i, "").trim();
+}
+
 function textWithoutControls(element: Element): string {
   const clone = element.cloneNode(true) as Element;
   clone
@@ -138,7 +143,7 @@ export function labelFor(element: Element, { isGroup = false } = {}): string {
   candidates.push(() => cleanText(element.getAttribute("placeholder")));
   candidates.push(() => precedingText(element));
   for (const candidate of candidates) {
-    const text = candidate().replace(/\s*\*+$/, "");
+    const text = tidyLabel(candidate());
     if (text) return text.slice(0, MAX_LABEL_LENGTH);
   }
   return "";

@@ -1,4 +1,4 @@
-import { cleanText } from "./generic";
+import { cleanText, tidyLabel } from "./generic";
 import type { ScanContext } from "./generic";
 import { REF_ATTR, type FieldKind, type FormField } from "./types";
 
@@ -185,8 +185,10 @@ export function scanGoogleForm(doc: Document, ctx: ScanContext): FormField[] {
     const itemId = itemIdOf(listItem);
     const question = itemId !== undefined ? questions.get(itemId) : undefined;
     if (question?.typeCode === 8) continue;
-    const label = question?.title || headingText(listItem);
+    const [firstLine = "", ...moreLines] = (question?.title || headingText(listItem)).trim().split(/\n+/);
+    const label = tidyLabel(cleanText(firstLine));
     if (!label) continue;
+    const titleExtra = cleanText(moreLines.join(" "));
     const control = findControl(listItem);
     const kind = question ? GOOGLE_TYPE_KIND[question.typeCode] : control?.kind;
 
@@ -201,9 +203,13 @@ export function scanGoogleForm(doc: Document, ctx: ScanContext): FormField[] {
     const ref = ctx.nextRef();
     control.element.setAttribute(REF_ATTR, ref);
     const description =
-      question?.description ||
-      cleanText(listItem.querySelector("[role=heading] + div, .gubaDc")?.textContent) ||
-      undefined;
+      [
+        titleExtra,
+        question?.description ||
+          cleanText(listItem.querySelector("[role=heading] + div, .gubaDc")?.textContent),
+      ]
+        .filter(Boolean)
+        .join(" ") || undefined;
     const options = question?.options.length ? question.options : control.options;
     const field: FormField = {
       ref,

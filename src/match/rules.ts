@@ -5,22 +5,26 @@ import type { FieldKind, FormField } from "../scan/types";
  * Which field kinds a rule applies to:
  * - `value`: single-line inputs (contact details, links, titles)
  * - `text`: single-line or multi-line text (bio, abstract, ...)
+ * - `multiline`: multi-line text only (a list of all links)
  * - `link`: a URL that may also go in a multi-line field (list of past talks)
  * - `choice`: select and radio groups, matched to the closest option
  * - `valueOrChoice`: either a single-line input or a select/radio (t-shirt size)
  */
-export type RuleKinds = "value" | "text" | "link" | "choice" | "valueOrChoice";
+export type RuleKinds = "value" | "text" | "multiline" | "link" | "choice" | "valueOrChoice";
 
 export interface Rule {
   id: string;
   patterns: RegExp[];
   target: Address;
   kinds: RuleKinds;
+  /** Tried when the target has no data or no matching option. */
+  fallback?: Address;
 }
 
 const KINDS: Record<RuleKinds, ReadonlySet<FieldKind>> = {
   value: new Set(["text", "email", "url", "contenteditable"]),
   text: new Set(["text", "textarea", "contenteditable"]),
+  multiline: new Set(["textarea", "contenteditable"]),
   link: new Set(["text", "textarea", "url", "contenteditable"]),
   choice: new Set(["select", "radio"]),
   valueOrChoice: new Set(["text", "textarea", "contenteditable", "select", "radio"]),
@@ -33,6 +37,12 @@ const KINDS: Record<RuleKinds, ReadonlySet<FieldKind>> = {
  */
 export const RULES: Rule[] = [
   { id: "email", patterns: [/\be-?mail\b/i], target: "profile.contact.email", kinds: "value" },
+  {
+    id: "first-and-last-name",
+    patterns: [/\bfirst\s*(&|and|\+|\/)\s*last name\b/i, /\bname and surname\b/i],
+    target: "profile.contact.name",
+    kinds: "value",
+  },
   {
     id: "first-name",
     patterns: [/\bfirst name\b/i, /\bgiven name\b/i],
@@ -101,7 +111,7 @@ export const RULES: Rule[] = [
     target: "profile.contact.location",
     kinds: "value",
   },
-  { id: "country", patterns: [/\bcountry\b/i], target: "profile.contact.country", kinds: "value" },
+  { id: "country", patterns: [/\bcountry\b/i], target: "profile.contact.country", kinds: "valueOrChoice" },
   {
     id: "diet",
     patterns: [/\bdiet/i, /\ballerg/i, /\bfood restrictions?\b/i],
@@ -113,6 +123,20 @@ export const RULES: Rule[] = [
     patterns: [/\bt-?shirt\b/i, /\bshirt size\b/i, /\bswag size\b/i],
     target: "profile.contact.tshirt",
     kinds: "valueOrChoice",
+  },
+  { id: "pronouns", patterns: [/\bpronouns?\b/i], target: "profile.contact.pronouns", kinds: "valueOrChoice" },
+  { id: "gender", patterns: [/\bgender\b/i], target: "profile.contact.gender", kinds: "valueOrChoice" },
+  {
+    id: "phone",
+    patterns: [/\bphone\b/i, /\bmobile\b/i, /\bwhats ?app\b/i, /\btelegram\b/i],
+    target: "profile.contact.phone",
+    kinds: "value",
+  },
+  {
+    id: "links",
+    patterns: [/^links\b/i, /\bsocial (media |network )?(links|profiles|accounts)\b/i],
+    target: "profile.links",
+    kinds: "multiline",
   },
   { id: "bluesky", patterns: [/\bbluesky\b/i, /\bbsky\b/i], target: "profile.links.bluesky", kinds: "value" },
   {
@@ -145,7 +169,12 @@ export const RULES: Rule[] = [
     target: "talk.title",
     kinds: "value",
   },
-  { id: "bio", patterns: [/\bbio\b/i, /\bbiography\b/i, /\babout you\b/i], target: "profile.bio", kinds: "text" },
+  {
+    id: "bio",
+    patterns: [/\bbio\b/i, /\bbiography\b/i, /\babout you(rself)?\b/i, /\bwho are you\b/i],
+    target: "profile.bio",
+    kinds: "text",
+  },
   {
     id: "speaking-history",
     patterns: [/\bspoken before\b/i, /\bspeaking experience\b/i],
@@ -211,9 +240,13 @@ export const RULES: Rule[] = [
   },
   {
     id: "talk-type",
-    patterns: [/\btalk (type|style|category)\b/i, /\b(type|style|kind) of talk\b/i],
+    patterns: [
+      /\b(talk|session|presentation)(\s*\/\s*\w+)? (type|style|category)\b/i,
+      /\b(type|style|kind) of talk\b/i,
+    ],
     target: "talk.meta.type",
     kinds: "choice",
+    fallback: "talk.meta.format",
   },
   {
     id: "language",
@@ -254,6 +287,7 @@ const NEVER_MATCH = [
   /\bfor (the )?organi[sz]ers?\b/i,
   /\binternal use\b/i,
   /\banything else\b/i,
+  /\btopic area\b/i,
 ];
 
 export function matchRule(
@@ -263,7 +297,7 @@ export function matchRule(
   const match = matchByText(field, rules);
   if (match?.rule.id === "talk-type" && looksLikeFormatChoice(field.options)) {
     const format = rules.find((rule) => rule.id === "format");
-    if (format) return { ...match, rule: format };
+    if (format) return { ...match, rule: { ...format, fallback: match.rule.target } };
   }
   return match;
 }
@@ -289,6 +323,7 @@ function matchByText(
 const SYNONYM_GROUPS = [
   ["beginner", "introductory", "intro", "basic", "novice", "entry"],
   ["intermediate", "medium", "mid"],
+  ["deep dive", "in depth"],
   ["advanced", "expert", "deep dive"],
   ["none", "no", "nothing", "n a", "na", "not applicable", "no restrictions"],
   ["talk", "session", "presentation", "conference", "breakout", "regular talk"],
@@ -307,34 +342,53 @@ function normalize(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+/** Like normalize, but drops parenthesized notes such as "(35 min.)". */
+function normalizeOption(text: string): string {
+  return normalize(text.replace(/\([^)]*\)/g, " "));
+}
+
 function hasPhrase(text: string, phrase: string): boolean {
   return ` ${text} `.includes(` ${phrase} `);
+}
+
+/**
+ * Words that make an option a different thing from the plain value: a
+ * "Lightning talk" is not a "Talk". Partial matches skip options that add one.
+ */
+const QUALIFIERS = ["lightning", "mini", "short", "quick", "remote", "virtual", "panel"];
+
+function addsQualifier(option: string, target: string): boolean {
+  return QUALIFIERS.some((word) => hasPhrase(option, word) && !hasPhrase(target, word));
 }
 
 /** Picks the option closest to a value, or undefined if nothing is close. */
 export function closestOption(value: string, options: string[]): string | undefined {
   const target = normalize(value);
   if (!target) return undefined;
-  const normalized = options.map(normalize);
+  const normalized = options.map(normalizeOption);
   const exact = normalized.indexOf(target);
   if (exact !== -1) return options[exact];
+  const partial = (option: string) => option !== "" && !addsQualifier(option, target);
 
   const groups = SYNONYM_GROUPS.filter((words) => words.some((word) => hasPhrase(target, word)));
   for (const group of groups) {
     const exactSynonym = normalized.findIndex((option) => group.includes(option));
     if (exactSynonym !== -1) return options[exactSynonym];
-    const index = normalized.findIndex((option) => group.some((word) => hasPhrase(option, word)));
+    const index = normalized.findIndex(
+      (option) => partial(option) && group.some((word) => hasPhrase(option, word)),
+    );
     if (index !== -1) return options[index];
   }
 
   const containing = normalized.findIndex(
-    (option) => option !== "" && (hasPhrase(option, target) || hasPhrase(target, option)),
+    (option) => partial(option) && (hasPhrase(option, target) || hasPhrase(target, option)),
   );
   if (containing !== -1) return options[containing];
 
   const words = new Set(target.split(" "));
   let best: { index: number; score: number } | undefined;
   normalized.forEach((option, index) => {
+    if (!partial(option)) return;
     const score = option.split(" ").filter((word) => words.has(word)).length;
     if (score > 0 && (!best || score > best.score)) best = { index, score };
   });

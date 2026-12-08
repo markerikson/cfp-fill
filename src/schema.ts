@@ -25,7 +25,7 @@ export interface SourceInfo {
 
 export interface Profile {
   source?: SourceInfo;
-  /** Well-known keys: name, email, company, role, location, country, diet, tshirt. */
+  /** Well-known keys: name, email, company, role, location, country, pronouns, gender, phone, diet, tshirt. */
   contact: Record<string, string>;
   /** Name -> URL. The first entry is the default headshot. */
   headshots: Record<string, string>;

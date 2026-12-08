@@ -140,37 +140,51 @@ export function buildPlan(
   const attend = (field: ScannedField, reason: string) =>
     attention.push({ frameId: field.frameId, ref: field.ref, label: field.label, reason });
 
-  for (const field of fields) {
+  const matches = fields.map((field) =>
+    isYesNo(field) || field.kind === "file" ? undefined : matchRule(field, rules),
+  );
+  // A form with a separate surname field wants only the first name in its "Name" field.
+  const surnameFrames = new Set(
+    fields.filter((_, index) => matches[index]?.rule.id === "last-name").map((field) => field.frameId),
+  );
+  const firstName = rules.find((rule) => rule.id === "first-name");
+
+  fields.forEach((field, index) => {
     const empty: PlanRow = { frameId: field.frameId, ref: field.ref, source: "none", flags: [] };
     if (field.kind === "file") {
       rows.push(empty);
       attend(field, "File upload; attach it yourself");
-      continue;
+      return;
     }
     const saved = options.lookup?.(field);
     if (saved) {
       const row = rowFor(field, saved, ctx, "saved");
       rows.push(row);
       if (row.value === undefined) attend(field, row.flags[0] ?? "Saved mapping has no value");
-      continue;
+      return;
     }
-    const match = matchRule(field, rules);
-    if (match) {
-      const row = rowFor(field, { address: match.rule.target }, ctx, "rule", { ruleId: match.rule.id });
+    let rule = matches[index]?.rule;
+    if (rule?.id === "name" && firstName && surnameFrames.has(field.frameId)) rule = firstName;
+    if (rule) {
+      let row = rowFor(field, { address: rule.target }, ctx, "rule", { ruleId: rule.id });
+      if (row.value === undefined && rule.fallback) {
+        const fallback = rowFor(field, { address: rule.fallback }, ctx, "rule", { ruleId: rule.id });
+        if (fallback.value !== undefined) row = fallback;
+      }
       if (row.value === undefined) {
         rows.push({ ...empty, flags: row.flags });
-        attend(field, row.flags[0] ?? `No data for ${match.rule.target}`);
+        attend(field, row.flags[0] ?? `No data for ${rule.target}`);
       } else {
         rows.push(row);
         if (row.flags.length) attend(field, row.flags.join("; "));
       }
-      continue;
+      return;
     }
     rows.push(empty);
     if (isYesNo(field)) attend(field, "Yes/No question; answer it yourself");
     else if (CHOICE_KINDS.has(field.kind) || field.kind === "date") attend(field, "No rule for this choice");
     else attend(field, "No rule matched; probably event-specific");
-  }
+  });
   return { rows, attention };
 }
 

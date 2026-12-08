@@ -28,6 +28,12 @@ describe("rules", () => {
     ["Where else have you presented?", "profile.links.talks"],
     ["Links to previous talks", "profile.links.talks"],
     ["Describe your speaking experience", "profile.speaking_history"],
+    ["First & Last Name", "profile.contact.name"],
+    ["Preferred pronoun", "profile.contact.pronouns"],
+    ["Gender (used for statistical purposes only)", "profile.contact.gender"],
+    ["Whatsapp/Telegram Number", "profile.contact.phone"],
+    ["Tell us about yourself", "profile.bio"],
+    ["Who are you?", "profile.bio"],
   ])("%s -> %s", (label, expected) => {
     expect(target(label)).toBe(expected);
   });
@@ -60,6 +66,7 @@ describe("rules", () => {
     ).toBeUndefined();
     expect(target("Information for the organizer – for internal use only", "textarea")).toBeUndefined();
     expect(target("Anything else you'd like us to know?", "textarea")).toBeUndefined();
+    expect(target("Topic Area", "textarea", "Tell us why you are qualified")).toBeUndefined();
   });
 
   test("falls back to label plus description", () => {
@@ -71,6 +78,9 @@ describe("rules", () => {
     expect(closestOption("Intro", ["Beginner friendly", "Advanced"])).toBe("Beginner friendly");
     expect(closestOption("Deep dive", ["Level 1", "Advanced (300+)"])).toBe("Advanced (300+)");
     expect(closestOption("Elsewhere", ["Yes", "No"])).toBeUndefined();
+    expect(closestOption("Talk", ["Lightning talk (12 min.)", "Workshop (3.5 h.)"])).toBeUndefined();
+    expect(closestOption("Lightning talk", ["Talk", "Lightning talk (12 min.)"])).toBe("Lightning talk (12 min.)");
+    expect(closestOption("United States", ["Uganda", "United Kingdom", "United States"])).toBe("United States");
   });
 
   test("closestOption maps none to no-restriction options", () => {
@@ -217,6 +227,58 @@ describe("plan", () => {
     const row = buildPlan([field], ctx).rows[0]!;
     const { company, role } = data.profile.contact;
     expect(row.value).toBe(`${company}, ${role}`);
+  });
+
+  const field = (label: string, kind: FieldKind, extra: Partial<ScannedField> = {}): ScannedField => ({
+    ref: label,
+    frameId: 0,
+    label,
+    kind,
+    required: false,
+    ...extra,
+  });
+
+  test("a Name field next to a Surname field gets the first name", () => {
+    const rows = buildPlan([field("Name", "text"), field("Surname", "text")], ctx).rows;
+    const [first, ...rest] = data.profile.contact.name!.split(" ");
+    expect(rows.map((r) => r.value)).toEqual([first, rest.join(" ")]);
+    expect(buildPlan([field("Name", "text")], ctx).rows[0]?.value).toBe(data.profile.contact.name);
+    expect(buildPlan([field("First & Last Name", "text")], ctx).rows[0]?.value).toBe(data.profile.contact.name);
+  });
+
+  test("Yes/No questions are never matched by rules, even through the description", () => {
+    const flight = field("My company / employer can cover my flight expenses", "radio", {
+      options: ["Yes", "No"],
+      description: "If so, we can provide a Bronze level of Sponsorship.",
+    });
+    const plan = buildPlan([flight], ctx);
+    expect(plan.rows[0]?.value).toBeUndefined();
+    expect(plan.attention[0]?.reason).toMatch(/^Yes\/No/);
+  });
+
+  test("talk type options with lengths: picks the type, never a lightning talk for a talk", () => {
+    const options = [
+      "Introduction / Overview (35 min.)",
+      "In depth (35 min.)",
+      "Case study (35 min.)",
+      "Lightning talk (12 min.)",
+      "Workshop (3.5 h.)",
+    ];
+    const row = buildPlan([field("Talk type", "select", { options })], ctx).rows[0];
+    expect(row).toMatchObject({ ruleId: "format", value: "In depth (35 min.)" });
+    const noType = { data, talk: { ...ctx.talk, meta: { format: "Talk" } } };
+    expect(buildPlan([field("Talk type", "select", { options })], noType).rows[0]?.value).toBeUndefined();
+    const workshop = { data, talk: { ...ctx.talk, meta: { format: "Workshop" } } };
+    expect(buildPlan([field("Talk type", "select", { options })], workshop).rows[0]?.value).toBe(
+      "Workshop (3.5 h.)",
+    );
+  });
+
+  test("a Links textarea gets every link, one per line", () => {
+    const row = buildPlan([field("Links", "textarea")], ctx).rows[0]!;
+    expect(row.value?.split("\n")).toHaveLength(Object.keys(data.profile.links).length);
+    expect(row.value).toContain(`GitHub: ${data.profile.links.github}`);
+    expect(buildPlan([field("Links", "text")], ctx).rows[0]?.value).toBeUndefined();
   });
 
   test("overview field joins outline and takeaways", () => {

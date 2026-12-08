@@ -9,7 +9,7 @@
 - location: Springfield, USA
 - country: US
 - pronouns: they/them
-- phone: 555-0100
+- fax: 555-0100
 
 ## Bio
 

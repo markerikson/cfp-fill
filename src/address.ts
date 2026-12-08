@@ -43,10 +43,28 @@ export function resolveTextField(base: string, ctx: DataContext): LoadedTextFiel
 }
 
 /** Plain string values: contact, links, headshots, talk title and meta. */
+const LINK_NAMES: Record<string, string> = {
+  bluesky: "Bluesky",
+  twitter: "X / Twitter",
+  github: "GitHub",
+  blog: "Website",
+  linkedin: "LinkedIn",
+  talks: "Past talks",
+};
+
+/** Every link as "Name: url", one per line. */
+function allLinks(links: Record<string, string>): string | undefined {
+  const lines = Object.entries(links)
+    .filter(([, url]) => url)
+    .map(([key, url]) => `${LINK_NAMES[key] ?? key}: ${url}`);
+  return lines.length ? lines.join("\n") : undefined;
+}
+
 export function resolvePlainValue(base: string, ctx: DataContext): string | undefined {
   const parts = base.split(".");
   const { profile } = ctx.data;
   if (parts[0] === "profile") {
+    if (parts.length === 2 && parts[1] === "links") return allLinks(profile.links);
     if (parts.length !== 3) return undefined;
     const key = parts[2]!;
     switch (parts[1]) {
@@ -134,6 +152,9 @@ export function listTargets(ctx: DataContext): TargetOption[] {
   }
   for (const key of Object.keys(profile.links)) {
     options.push({ address: `profile.links.${key}`, label: `Link: ${key}` });
+  }
+  if (Object.keys(profile.links).length) {
+    options.push({ address: "profile.links", label: "Links: all, one per line" });
   }
   const headshotKeys = Object.keys(profile.headshots);
   if (headshotKeys.length && !headshotKeys.includes("default")) {

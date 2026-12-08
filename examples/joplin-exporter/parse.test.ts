@@ -211,7 +211,7 @@ describe("parseProfileNote", () => {
       'Bio → Guessed: person not declared, guessed "third"',
       "Credentials → Short: empty variant, not exported",
       'Headshots: "alt3" has no value',
-      'Contact: unknown key "phone"',
+      'Contact: unknown key "fax"',
     ]);
     expect(profile).toBeDefined();
     if (!profile) return;

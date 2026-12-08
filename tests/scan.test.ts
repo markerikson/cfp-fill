@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { scanDocument } from "../src/scan";
+import { tidyLabel } from "../src/scan/generic";
 import { extractLoadData, parseGoogleQuestions } from "../src/scan/googleForms";
 import { REF_ATTR } from "../src/scan/types";
 import { loadPage, readFixture } from "./helpers";
@@ -49,6 +50,13 @@ describe("generic scan", () => {
     expect(doc.querySelectorAll(`[${REF_ATTR}="f1"]`)).toHaveLength(1);
     expect(doc.querySelectorAll(`[${REF_ATTR}="f11"]`)).toHaveLength(2); // both radios in the group
   });
+});
+
+test("tidyLabel drops asterisks and optional markers", () => {
+  expect(tidyLabel("Links  [Optional]")).toBe("Links");
+  expect(tidyLabel("Notes (optional) *")).toBe("Notes");
+  expect(tidyLabel("Title*")).toBe("Title");
+  expect(tidyLabel("Optional extras")).toBe("Optional extras");
 });
 
 describe("JSNation (labels not tied to their inputs)", () => {

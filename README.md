@@ -44,7 +44,7 @@ You write the JSON yourself or generate it from wherever you keep your speaker m
 
 In short:
 
-- `profile.contact`: `name`, `email`, `company`, `role`, `location`, `country`, `diet` (dietary needs or allergies), `tshirt` (size, matched to the closest option in a dropdown), plus any other keys you want.
+- `profile.contact`: `name`, `email`, `company`, `role`, `location`, `country`, `pronouns`, `gender`, `phone`, `diet` (dietary needs or allergies), `tshirt` (size, matched to the closest option in a dropdown), plus any other keys you want. A form question with no matching key is left for you to answer.
 - `profile.links`: `bluesky`, `twitter`, `github`, `blog`, `linkedin`, `talks` (a page listing your past talks), plus others.
 - `profile.headshots`: named image URLs. The first one is the default.
 - `profile.fields`: text fields such as `bio`, `speaking_history`, `credentials`, `fun_facts`.
