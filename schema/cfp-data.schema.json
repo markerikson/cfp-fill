@@ -1,0 +1,189 @@
+{
+  "$ref": "#/definitions/CfpData",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "CfpData": {
+      "additionalProperties": false,
+      "properties": {
+        "generatedAt": {
+          "type": "string"
+        },
+        "profile": {
+          "$ref": "#/definitions/Profile"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "type": "number"
+        },
+        "talks": {
+          "items": {
+            "$ref": "#/definitions/Talk"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "generatedAt",
+        "profile",
+        "talks"
+      ],
+      "type": "object"
+    },
+    "Person": {
+      "enum": [
+        "first",
+        "third"
+      ],
+      "type": "string"
+    },
+    "Profile": {
+      "additionalProperties": false,
+      "properties": {
+        "contact": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Well-known keys: name, email, company, role, location, country.",
+          "type": "object"
+        },
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/definitions/TextField"
+          },
+          "description": "Well-known keys: bio, speaking_history, credentials, fun_facts.",
+          "type": "object"
+        },
+        "headshots": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Name -> URL. The first entry is the default headshot.",
+          "type": "object"
+        },
+        "links": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Well-known keys: bluesky, twitter, github, blog, linkedin, talks.",
+          "type": "object"
+        },
+        "source": {
+          "$ref": "#/definitions/SourceInfo"
+        }
+      },
+      "required": [
+        "contact",
+        "headshots",
+        "links",
+        "fields"
+      ],
+      "type": "object"
+    },
+    "SourceInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Talk": {
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/definitions/TextField"
+          },
+          "description": "Well-known keys: abstract, outline, takeaways, pitch.",
+          "type": "object"
+        },
+        "id": {
+          "type": "string"
+        },
+        "meta": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Well-known keys: level, video.",
+          "type": "object"
+        },
+        "source": {
+          "$ref": "#/definitions/SourceInfo"
+        },
+        "status": {
+          "description": "Defaults to \"active\".",
+          "enum": [
+            "active",
+            "retired"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "meta",
+        "fields"
+      ],
+      "type": "object"
+    },
+    "TextField": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "variants": {
+          "items": {
+            "$ref": "#/definitions/Variant"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "variants"
+      ],
+      "type": "object"
+    },
+    "Variant": {
+      "additionalProperties": false,
+      "properties": {
+        "isDefault": {
+          "description": "When no variant sets this, the first variant is the default.",
+          "type": "boolean"
+        },
+        "markdown": {
+          "description": "Original Markdown, if the producer has it.",
+          "type": "string"
+        },
+        "name": {
+          "description": "\"Long\", \"Short\", \"Full\", \"default\". Addressed as `#long`.",
+          "type": "string"
+        },
+        "person": {
+          "$ref": "#/definitions/Person"
+        },
+        "text": {
+          "description": "Plain text as it should be filled.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "text"
+      ],
+      "type": "object"
+    }
+  }
+}

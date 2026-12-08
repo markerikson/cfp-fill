@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-01T12:00:00.000Z",
+  "profile": {
+    "source": { "id": "profile", "title": "Speaker profile", "updatedAt": "2026-11-30" },
+    "contact": {
+      "name": "Alex Example",
+      "email": "alex@example.com",
+      "company": "Example Corp",
+      "role": "Senior Engineer",
+      "location": "Springfield, OH",
+      "country": "United States"
+    },
+    "headshots": {
+      "square": "https://example.com/headshots/alex-square.jpg",
+      "wide": "https://example.com/headshots/alex-wide.jpg"
+    },
+    "links": {
+      "bluesky": "https://bsky.app/profile/alex.example.com",
+      "twitter": "https://twitter.com/alexexample",
+      "github": "https://github.com/alex-example",
+      "blog": "https://alex.example.com",
+      "linkedin": "https://www.linkedin.com/in/alex-example",
+      "talks": "https://alex.example.com/talks"
+    },
+    "fields": {
+      "bio": {
+        "label": "Bio",
+        "variants": [
+          {
+            "name": "Full",
+            "person": "third",
+            "text": "Alex Example is a senior engineer at Example Corp, where they build developer tools for large web applications. They maintain several open source libraries for state management and data fetching. Alex has spoken at a dozen conferences about debugging, rendering performance, and API design. They write about JavaScript internals on their blog. Outside of work, Alex restores old bicycles and bakes too much bread."
+          },
+          {
+            "name": "Medium",
+            "isDefault": true,
+            "person": "third",
+            "text": "Alex Example is a senior engineer at Example Corp who builds developer tools for large web apps. They maintain open source state management libraries. Alex has spoken at a dozen conferences about debugging and rendering performance."
+          },
+          {
+            "name": "Short",
+            "person": "third",
+            "text": "Alex Example is a senior engineer at Example Corp and an open source library maintainer."
+          },
+          {
+            "name": "First person",
+            "person": "first",
+            "text": "I'm a senior engineer at Example Corp, where I build developer tools. I maintain open source state management libraries and write about JavaScript internals."
+          }
+        ]
+      },
+      "speaking_history": {
+        "label": "Speaking history",
+        "variants": [
+          {
+            "text": "Example Conf 2026 (Springfield), Web Days 2025 (online), Sample JS Summit 2024 (Shelbyville)."
+          }
+        ]
+      },
+      "credentials": {
+        "variants": [
+          {
+            "text": "Maintainer of two widely used open source libraries; author of a long-running blog series on rendering internals."
+          }
+        ]
+      },
+      "fun_facts": {
+        "variants": [{ "text": "Has restored eleven old bicycles and still rides two of them." }]
+      }
+    }
+  },
+  "talks": [
+    {
+      "source": { "id": "debugging-renders", "title": "Debugging Renders" },
+      "id": "debugging-renders",
+      "title": "Why Did That Render? A Field Guide to Debugging UI Updates",
+      "meta": {
+        "level": "Intermediate",
+        "video": "https://example.com/videos/debugging-renders-summary"
+      },
+      "fields": {
+        "abstract": {
+          "label": "Abstract",
+          "variants": [
+            {
+              "name": "Long",
+              "isDefault": true,
+              "text": "Every UI framework has a rendering model, and every app eventually renders more than it should. This talk walks through how a modern component framework decides what to render and when. We will look at the tools that show why a component rendered, and how to read their output. Then we will fix three real performance problems step by step. You will leave with a repeatable process for finding wasted renders. No prior profiling experience is needed."
+            },
+            {
+              "name": "Short",
+              "text": "A practical guide to finding out why components render, reading profiler output, and fixing wasted renders with a repeatable process."
+            }
+          ]
+        },
+        "outline": {
+          "variants": [
+            {
+              "text": "1. How the framework decides what to render\n2. Tools that explain a render\n3. Three real fixes, step by step\n4. A repeatable process"
+            }
+          ]
+        },
+        "takeaways": {
+          "variants": [
+            {
+              "text": "- Understand when and why components render\n- Read profiler output with confidence\n- Apply a repeatable process to remove wasted renders"
+            }
+          ]
+        },
+        "pitch": {
+          "variants": [
+            {
+              "text": "Most developers know rendering can be slow but not how to find the cause. This talk gives them a concrete process they can use the next day."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "state-patterns",
+      "title": "State Patterns That Scale",
+      "meta": { "level": "Beginner" },
+      "fields": {
+        "abstract": {
+          "variants": [
+            {
+              "name": "Long",
+              "text": "Where should state live? This talk compares local state, shared stores, and server caches. We look at the tradeoffs of each with small examples. Then we build a checklist for choosing between them."
+            },
+            {
+              "name": "Short",
+              "text": "A comparison of local state, shared stores, and server caches, with a checklist for choosing."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "old-build-tools",
+      "status": "retired",
+      "title": "A Tour of Old Build Tools",
+      "meta": {},
+      "fields": {
+        "abstract": {
+          "variants": [{ "text": "A look back at build tools from the last decade and what they taught us." }]
+        }
+      }
+    }
+  ]
+}
