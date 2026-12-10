@@ -1,6 +1,15 @@
 import { defineConfig } from "wxt";
 import preact from "@preact/preset-vite";
 
+// Node 25+ defines a `localStorage` global whose getter throws unless Node was
+// started with `--localstorage-file`. WXT copies every global when it imports
+// entrypoints, which trips that getter and fails `wxt prepare` / `wxt build`.
+try {
+  void globalThis.localStorage;
+} catch {
+  delete (globalThis as { localStorage?: unknown }).localStorage;
+}
+
 export default defineConfig({
   srcDir: ".",
   entrypointsDir: "entrypoints",
